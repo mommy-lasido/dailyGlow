@@ -109,6 +109,7 @@ export function PlaygroundPage() {
           <SpellCard isPreReader={isPreReader} grade={profile?.grade ?? null} />
         </>
       ) : null}
+      {place.key === 'hangul' ? <DictationCard isPreReader={isPreReader} /> : null}
       {place.key === 'math' ? <WordProblemCard grade={profile?.grade ?? null} /> : null}
       {place.key === 'science' ? (
         <ScienceCard isPreReader={isPreReader} done={scienceDone} />
@@ -135,6 +136,32 @@ export function PlaygroundPage() {
         </Card>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * 받아쓰기 카드.
+ *
+ * 앱이 읽어 주고 아이는 인쇄한 종이에 쓴다. 영숙님이 뿌리깊은 독해 교재를 보고
+ * "받아쓰기 읽어주고 쓰게 시키더라고" 라며 넣자고 했다.
+ */
+function DictationCard({ isPreReader }: { isPreReader: boolean }) {
+  return (
+    <Link to="/dictation" data-testid="dictation-card">
+      <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-glow-50 text-4xl">
+          🔊
+        </span>
+        <div className="min-w-0">
+          <h3 className={`font-bold text-glow-700 ${isPreReader ? 'text-3xl' : 'text-2xl'}`}>
+            받아쓰기
+          </h3>
+          <p className={`text-slate-500 ${isPreReader ? 'text-lg' : 'text-sm'}`}>
+            들으면서 종이에 써요
+          </p>
+        </div>
+      </Card>
+    </Link>
   );
 }
 

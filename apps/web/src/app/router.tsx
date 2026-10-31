@@ -14,6 +14,7 @@ import { SciencePage } from '@/pages/SciencePage';
 import { SpellPage } from '@/pages/SpellPage';
 import { PhonicsPage } from '@/pages/PhonicsPage';
 import { WordProblemPage } from '@/pages/WordProblemPage';
+import { DictationPage } from '@/pages/DictationPage';
 
 export const router = createBrowserRouter([
   {
@@ -51,6 +52,8 @@ export const router = createBrowserRouter([
               { path: 'phonics', element: <PhonicsPage /> },
               // 수학 문장제. 문제를 앱이 만들어 내므로 창고를 거치지 않는다.
               { path: 'word-problem', element: <WordProblemPage /> },
+              // 받아쓰기. 앱이 읽어 주고 아이는 인쇄한 종이에 쓴다.
+              { path: 'dictation', element: <DictationPage /> },
             ],
           },
         ],

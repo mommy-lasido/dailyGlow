@@ -53,6 +53,7 @@ export function upFrom(
   // 앱 안에 들어 있어 창고를 거치지 않는 활동들. 자기 놀이터가 정해져 있다.
   const fixed: Record<string, string> = {
     '/weekly': 'hangul',
+    '/dictation': 'hangul',
     '/spell': 'english',
     '/phonics': 'english',
     '/word-problem': 'math',

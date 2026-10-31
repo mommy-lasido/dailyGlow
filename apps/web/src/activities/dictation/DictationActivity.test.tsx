@@ -1,0 +1,129 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { DictationActivity } from './DictationActivity';
+import type { ActivityLesson, ActivityResult } from '@/activities/types';
+
+vi.mock('@/lib/confetti', () => ({ spawnConfetti: () => {} }));
+const speak = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/speak', () => ({ speak, canSpeak: () => true }));
+
+function lessonAt(stage: number): ActivityLesson {
+  return {
+    id: 'dictation',
+    title: '받아쓰기',
+    activity_kind: 'dictation',
+    config: {},
+    childLevel: stage,
+  };
+}
+
+function renderActivity(stage = 22, onFinish: (r: ActivityResult) => void = () => {}) {
+  return render(
+    <MemoryRouter>
+      <DictationActivity lesson={lessonAt(stage)} onFinish={onFinish} />
+    </MemoryRouter>,
+  );
+}
+
+/** 갈래를 고르고 받아쓰기 화면으로 들어간다. */
+function start(kind = 'word') {
+  const button = screen
+    .getAllByTestId('dictation-kind')
+    .find((b) => b.getAttribute('data-kind') === kind);
+  fireEvent.click(button!);
+}
+
+describe('DictationActivity', () => {
+  it('아이 단계에 맞는 갈래만 보여준다', () => {
+    renderActivity(5);
+    const kinds = screen.getAllByTestId('dictation-kind').map((b) => b.getAttribute('data-kind'));
+    expect(kinds).toContain('letter');
+    expect(kinds).toContain('word');
+    expect(kinds).not.toContain('sentence');
+  });
+
+  it('아직 이른 아이에게는 없다고 말해 준다', () => {
+    // 빈 화면으로 두지 않는다.
+    renderActivity(1);
+    expect(screen.getByText(/아직 받아쓰기를 할 단계가 아니에요/)).toBeInTheDocument();
+  });
+
+  it('받아쓰는 동안 글자를 보여주지 않는다', () => {
+    // 보이면 받아쓰기가 아니라 베껴쓰기가 된다.
+    renderActivity();
+    start();
+    expect(screen.queryByTestId('answer-sheet')).not.toBeInTheDocument();
+    // 쓸 자리는 있지만 그 안에 글자는 없다.
+    for (const row of screen.getAllByTestId('dictation-row')) {
+      expect(row.textContent).toMatch(/^\d+$/);
+    }
+  });
+
+  it('번호를 누르면 읽어주고, 몇 번이든 다시 들을 수 있다', () => {
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+    speak.mockClear();
+
+    const first = screen.getAllByTestId('dictation-say')[0]!;
+    fireEvent.click(first);
+    expect(speak).toHaveBeenCalledTimes(1);
+
+    // 한 번 읽고 잠깐 쉬었다가 한 번 더 읽어 준다.
+    vi.advanceTimersByTime(3000);
+    expect(speak).toHaveBeenCalledTimes(2);
+
+    // 다시 눌러도 또 들린다.
+    speak.mockClear();
+    fireEvent.click(first);
+    expect(speak).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('다 쓰기 전에는 답안지가 없다', () => {
+    renderActivity();
+    start();
+    expect(screen.queryByTestId('answer-sheet')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('print-answer')).not.toBeInTheDocument();
+  });
+
+  it('다 썼다고 하면 그때 답안지가 나온다', () => {
+    renderActivity();
+    start();
+    fireEvent.click(screen.getByTestId('dictation-done'));
+
+    expect(screen.getByTestId('answer-sheet')).toBeInTheDocument();
+    const answers = screen.getAllByTestId('answer-row');
+    expect(answers.length).toBeGreaterThan(0);
+    // 답안지에는 번호와 정답이 함께 있다.
+    expect(answers[0]!.textContent).toMatch(/1\S/);
+  });
+
+  it('종이에 쓴 것이라 채점하지 않고 "했다" 만 남긴다', () => {
+    const onFinish = vi.fn();
+    renderActivity(22, onFinish);
+    start();
+    fireEvent.click(screen.getByTestId('dictation-done'));
+
+    const result = onFinish.mock.calls[0]![0] as ActivityResult;
+    expect(result.mode).toBe('paper');
+    expect(result.correctCount).toBe(result.totalCount);
+    expect((result.meta as { scored?: boolean }).scored).toBe(false);
+  });
+
+  it('갈래 고르기로 돌아갈 수 있다', () => {
+    renderActivity();
+    start();
+    fireEvent.click(screen.getByRole('button', { name: /다시 고르기/ }));
+    expect(screen.getAllByTestId('dictation-kind').length).toBeGreaterThan(0);
+  });
+
+  it('다른 것으로 바꾸면 문제가 새로 나온다', () => {
+    renderActivity();
+    start();
+    const before = screen.getAllByTestId('dictation-row').length;
+    fireEvent.click(screen.getByRole('button', { name: /다른 것으로/ }));
+    expect(screen.getAllByTestId('dictation-row')).toHaveLength(before);
+  });
+});
