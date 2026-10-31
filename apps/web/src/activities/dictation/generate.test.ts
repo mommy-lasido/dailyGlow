@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countFor,
   DICTATION_OPTIONS,
+  isRuled,
   labelOf,
   makeDictation,
   optionsForStage,
@@ -21,6 +22,14 @@ describe('받아쓰기 갈래', () => {
     expect(optionsForStage(2).map((o) => o.kind)).toEqual(['letter']);
   });
 
+  it('맞춤법 받아쓰기는 학년으로 연다 — 한글 단계가 아니라', () => {
+    // 한글을 다 뗀 뒤의 일이다. 시윤이(미취학)에게는 안 보이고
+    // 라윤이(초3)에게는 보인다.
+    expect(optionsForStage(35, 0).map((o) => o.kind)).not.toContain('spelling');
+    expect(optionsForStage(35, 3).map((o) => o.kind)).toContain('spelling');
+    expect(optionsForStage(1, 3).map((o) => o.kind)).toContain('spelling');
+  });
+
   it('1단계에는 아직 받아쓸 것이 없다', () => {
     // 자음·모음만 아는 아이에게 낼 것이 없다.
     expect(optionsForStage(1)).toHaveLength(0);
@@ -35,6 +44,13 @@ describe('받아쓰기 갈래', () => {
 
   it('문장까지 열리면 세 갈래가 다 나온다', () => {
     expect(optionsForStage(22).map((o) => o.kind)).toEqual(['letter', 'word', 'sentence']);
+  });
+
+  it('문장과 맞춤법은 칸이 아니라 줄에 쓴다', () => {
+    // 칸에 가두면 띄어쓰기가 사라진다.
+    expect(isRuled('spelling')).toBe(true);
+    expect(isRuled('sentence')).toBe(true);
+    expect(isRuled('word')).toBe(false);
   });
 
   it('쓰기 연습지와 같은 이름을 쓴다', () => {
@@ -83,6 +99,22 @@ describe('makeDictation', () => {
       expect(row.text.length).toBeGreaterThan(0);
       expect(row.sound.length).toBeGreaterThan(0);
     }
+  });
+
+  it('맞춤법 받아쓰기는 빈칸이 아니라 완성된 문장을 낸다', () => {
+    // 보기를 고르는 것이 아니라 통째로 쓰는 것이라, 아는 사람만 쓸 수 있다.
+    for (const row of makeDictation('spelling', 1)) {
+      expect(row.text).not.toContain('___');
+      expect(row.text.length).toBeGreaterThan(5);
+      // 부를 말과 쓸 글자가 같다 — 들은 그대로 쓰는 것이 문제다.
+      expect(row.sound).toBe(row.text);
+    }
+  });
+
+  it('맞춤법 받아쓰기에 띄어쓰기가 있는 문장이 들어 있다', () => {
+    // 띄어쓰기도 여기서 본다.
+    const rows = makeDictation('spelling', 1);
+    expect(rows.some((r) => r.text.includes(' '))).toBe(true);
   });
 
   it('낼 때마다 다른 것이 나온다', () => {

@@ -8,20 +8,24 @@ vi.mock('@/lib/confetti', () => ({ spawnConfetti: () => {} }));
 const speak = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/speak', () => ({ speak, canSpeak: () => true }));
 
-function lessonAt(stage: number): ActivityLesson {
+function lessonAt(stage: number, grade = 0): ActivityLesson {
   return {
     id: 'dictation',
     title: '받아쓰기',
     activity_kind: 'dictation',
-    config: {},
+    config: { grade },
     childLevel: stage,
   };
 }
 
-function renderActivity(stage = 22, onFinish: (r: ActivityResult) => void = () => {}) {
+function renderActivity(
+  stage = 22,
+  onFinish: (r: ActivityResult) => void = () => {},
+  grade = 0,
+) {
   return render(
     <MemoryRouter>
-      <DictationActivity lesson={lessonAt(stage)} onFinish={onFinish} />
+      <DictationActivity lesson={lessonAt(stage, grade)} onFinish={onFinish} />
     </MemoryRouter>,
   );
 }
@@ -125,5 +129,32 @@ describe('DictationActivity', () => {
     const before = screen.getAllByTestId('dictation-row').length;
     fireEvent.click(screen.getByRole('button', { name: /다른 것으로/ }));
     expect(screen.getAllByTestId('dictation-row')).toHaveLength(before);
+  });
+
+  it('라윤이에게는 맞춤법 받아쓰기가 보인다', () => {
+    renderActivity(35, () => {}, 3);
+    const kinds = screen.getAllByTestId('dictation-kind').map((b) => b.getAttribute('data-kind'));
+    expect(kinds).toContain('spelling');
+  });
+
+  it('시윤이에게는 맞춤법 받아쓰기가 안 보인다', () => {
+    // 한글을 다 뗀 뒤의 일이다.
+    renderActivity(22, () => {}, 0);
+    const kinds = screen.getAllByTestId('dictation-kind').map((b) => b.getAttribute('data-kind'));
+    expect(kinds).not.toContain('spelling');
+  });
+
+  it('맞춤법 받아쓰기는 문장을 통째로 읽어 준다', () => {
+    // 낱말씩 끊어 읽으면 어디서 띄울지를 알려주게 된다.
+    renderActivity(35, () => {}, 3);
+    start('spelling');
+    speak.mockClear();
+    fireEvent.click(screen.getAllByTestId('dictation-say')[0]!);
+
+    expect(speak).toHaveBeenCalledTimes(1);
+    const [text, rate] = speak.mock.calls[0]!;
+    expect(String(text)).toContain(' ');
+    // 들으면서 손으로 써야 하므로 평소보다 느리게 읽는다.
+    expect(Number(rate)).toBeLessThan(0.9);
   });
 });

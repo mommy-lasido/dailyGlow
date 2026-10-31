@@ -6,11 +6,23 @@ import { speak } from '@/lib/speak';
 import type { ActivityProps } from '@/activities/types';
 import type { SheetRow } from '@/activities/worksheet/generate';
 import {
+  isRuled,
   labelOf,
   makeDictation,
   optionsForStage,
   type DictationKind,
 } from './generate';
+
+/**
+ * 받아쓰기는 평소보다 느리게 읽는다. 들으면서 손으로 써야 하기 때문이다.
+ * 다만 **낱말씩 끊지는 않는다** — 끊어 읽으면 띄어쓰기를 알려주는 꼴이 된다.
+ */
+const DICTATION_RATE = 0.75;
+
+/** 한 번 읽고 다시 읽기까지 쉬는 틈. 긴 문장일수록 오래 쉰다. */
+function pauseFor(text: string): number {
+  return Math.min(9000, 2200 + text.length * 220);
+}
 
 /**
  * 받아쓰기.
@@ -28,7 +40,9 @@ import {
  */
 export function DictationActivity({ lesson, onFinish }: ActivityProps) {
   const stage = Math.max(1, lesson.childLevel);
-  const options = optionsForStage(stage);
+  // 맞춤법 받아쓰기는 한글 단계가 아니라 학년으로 연다 — 한글을 다 뗀 뒤의 일이다.
+  const grade = gradeOf(lesson.config);
+  const options = optionsForStage(stage, grade);
 
   const [kind, setKind] = useState<DictationKind | null>(null);
   const [rows, setRows] = useState<SheetRow[]>([]);
@@ -76,8 +90,10 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
     const row = rows[index];
     if (!row) return;
     setAt(index);
-    speak(row.sound);
-    window.setTimeout(() => speak(row.sound), 2600);
+    // 문장을 통째로 읽는다. 낱말씩 끊으면 어디서 띄울지를 알려주게 된다 —
+    // 띄어쓰기를 보려고 내는 문제인데 답을 불러 주는 셈이다.
+    speak(row.sound, DICTATION_RATE);
+    window.setTimeout(() => speak(row.sound, DICTATION_RATE), pauseFor(row.sound));
   }
 
   // ── ① 무엇을 받아쓸지 고르기 ──────────────────────────
@@ -136,7 +152,7 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
 
       {/* 아이가 쓸 종이. 번호와 쓸 자리만 있고 **정답은 없다.** */}
       <div className={printing === 'sheet' ? '' : 'print:hidden'}>
-        <DictationSheet rows={rows} ruled={kind === 'sentence'} />
+        <DictationSheet rows={rows} ruled={isRuled(kind)} />
       </div>
 
       {/* 듣는 자리. 인쇄물에는 나오지 않는다. */}
@@ -279,4 +295,13 @@ function AnswerSheet({ rows, title }: { rows: SheetRow[]; title: string }) {
       </Card>
     </div>
   );
+}
+
+/** lesson.config.grade 에서 학년 숫자를 꺼낸다. 없으면 0(미취학). */
+function gradeOf(config: unknown): number {
+  if (config && typeof config === 'object') {
+    const grade = (config as { grade?: unknown }).grade;
+    if (typeof grade === 'number') return grade;
+  }
+  return 0;
 }

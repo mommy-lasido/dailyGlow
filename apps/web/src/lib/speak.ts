@@ -70,7 +70,13 @@ function voiceFor(): SpeechSynthesisVoice | null {
   return cached;
 }
 
-export function speak(text: string): void {
+/**
+ * 한국어를 읽어준다.
+ *
+ * `rate` 로 속도를 조절한다. 받아쓰기처럼 **들으면서 손으로 써야 하는** 자리는
+ * 더 느리게 읽어야 아이가 따라온다.
+ */
+export function speak(text: string, rate = 0.9): void {
   if (!canSpeak()) return;
   try {
     // 앞서 읽던 것이 남아 겹치지 않게 끊는다.
@@ -79,8 +85,8 @@ export function speak(text: string): void {
     utterance.lang = 'ko-KR';
     const voice = voiceFor();
     if (voice) utterance.voice = voice;
-    // 유아가 따라올 수 있게 조금 느리게.
-    utterance.rate = 0.9;
+    // 유아가 따라올 수 있게 조금 느리게. 부르는 쪽에서 더 늦출 수 있다.
+    utterance.rate = rate;
     window.speechSynthesis.speak(utterance);
   } catch {
     // 읽어주기는 보조 수단이다. 안 되더라도 문제 풀이를 막지 않는다.
