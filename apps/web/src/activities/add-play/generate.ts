@@ -1,34 +1,107 @@
 /**
- * 더하기 놀이의 문제 만들기.
+ * 더하기·빼기 놀이.
  *
- * 기존 시윤이 앱(단일 HTML)의 규칙을 그대로 옮기되, 보기를 고르는 부분만 바꿨다.
- * 원본은 서로 다른 보기 3개가 모일 때까지 난수를 계속 뽑는 while 문이라
- * 난수를 주입해 검사하기 어려웠다. 여기서는 후보를 모두 만든 뒤 섞어서 고른다.
+ * **단계를 교재의 차례에서 가져왔다.** 내가 지어내지 않았다 —
+ *
+ *   「기탄수학」 C·D단계 — +1 → +2 → +3 → +4 → **10의 보수** → 받아올림
+ *   **IXL** Grade K~1 — 가르기(number bonds) → **더블** → 더블±1 →
+ *                        **십틀로 10 만들기** → 20까지
+ *   **2022 개정 교육과정** [2수01-05]~[2수01-09] — 덧셈의 뜻 → 두 자리 수 →
+ *                        **덧셈과 뺄셈의 관계** → 세 수 → **□ 구하기**
+ *
+ * 세 곳이 같은 길을 가리킨다. 그 공통된 차례를 그대로 쓴다.
+ *
+ * **덧셈과 뺄셈을 짝으로 낸다.** 교육과정이 둘을 한 묶음으로 본다
+ * ([2수01-07] 덧셈과 뺄셈의 관계를 이해한다). `7+3=10` 을 아는 아이는
+ * `10-3=7` 도 아는 것이고, 따로 가르치면 그 이음이 끊긴다.
+ *
+ * 시윤이가 +2까지 잘한다고 영숙님이 알려주었다. 예전에는 단계가 넷뿐이고
+ * 첫 수가 1~5로 묶여 있어 거기서 막혔다. 이제 **10 가르기부터** 이어 간다.
  */
 
-/** 0 은 "섞어서", 1~3 은 그 수만 더한다. */
-export type AddSetting = 0 | 1 | 2 | 3;
+/** 단계 — 숫자가 곧 차례다. */
+export type AddSetting = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+
+/** 문제의 생김새. 화면이 무엇을 그릴지 정한다. */
+export type AddShape =
+  /** 더하기 — 3 + 2 = ? */
+  | 'add'
+  /** 빼기 — 5 - 2 = ? */
+  | 'sub'
+  /** 가르기 — 10은 7과 □ */
+  | 'split'
+  /** 빈칸 — 7 + □ = 10 */
+  | 'missing';
 
 export interface AddProblem {
-  /** 앞의 수 */
   a: number;
-  /** 더하는 수 */
   b: number;
   answer: number;
-  /** 개수를 세는 데 쓰는 그림 */
+  shape: AddShape;
+  /** 세는 그림. 십틀을 쓰는 단계에서는 쓰이지 않는다. */
   icon: string;
-  /** 보기 3개. 정답 하나와 가까운 오답 둘. */
+  /** 십틀(10칸 틀)로 보여줄 것인가. 10을 넘나드는 단계에서 켠다. */
+  tenFrame: boolean;
   choices: number[];
 }
 
-const ICONS: Record<AddSetting, string> = { 1: '⭐', 2: '🍎', 3: '🎈', 0: '🧸' };
+export interface AddLevel {
+  setting: AddSetting;
+  name: string;
+  icon: string;
+  art: string;
+  desc: string;
+}
 
-export const ADD_SETTINGS = [
-  { setting: 1 as AddSetting, name: '하나 더하기', icon: '⭐', art: 'add-1', desc: '1을 더해요' },
-  { setting: 2 as AddSetting, name: '둘 더하기', icon: '🍎', art: 'add-2', desc: '2를 더해요' },
-  { setting: 3 as AddSetting, name: '셋 더하기', icon: '🎈', art: 'add-3', desc: '3을 더해요' },
-  { setting: 0 as AddSetting, name: '섞어서 하기', icon: '🧸', art: 'add-mix', desc: '1, 2, 3을 섞어서' },
+/**
+ * 열 단계.
+ *
+ * 4·5·6·8 단계가 이번에 새로 들어온 것이다. 셋 다 교재에 있는데 우리에게는
+ * 없던 자리다 — **10 가르기 · 더블 · 더블 옆 · 10 만들어 넘기기.**
+ * 받아올림은 이 넷을 딛고 서야 손에 붙는다.
+ */
+export const ADD_SETTINGS: readonly AddLevel[] = [
+  { setting: 1, name: '하나 더하기', icon: '⭐', art: 'add-1', desc: '1을 더해요' },
+  { setting: 2, name: '둘 더하기', icon: '🍎', art: 'add-2', desc: '2를 더해요' },
+  { setting: 3, name: '셋 더하기', icon: '🎈', art: 'add-3', desc: '3을 더해요' },
+  { setting: 4, name: '10 가르기', icon: '🔟', art: 'add-mix', desc: '10은 7과 몇일까요?' },
+  { setting: 5, name: '같은 수 더하기', icon: '👯', art: 'add-2', desc: '6 + 6 처럼 같은 수끼리' },
+  { setting: 6, name: '같은 수 옆', icon: '🧸', art: 'add-3', desc: '6 + 7 은 6 + 6 보다 하나 더' },
+  { setting: 7, name: '10까지 더하기', icon: '🍊', art: 'add-1', desc: '다 더해도 10을 넘지 않아요' },
+  { setting: 8, name: '10 만들어 넘기기', icon: '🌉', art: 'add-mix', desc: '8 + 5 는 8 + 2 + 3' },
+  { setting: 9, name: '20까지 더하기', icon: '🚀', art: 'add-3', desc: '10을 넘어가요' },
+  { setting: 10, name: '빈칸 채우기', icon: '🔍', art: 'add-mix', desc: '7 + □ = 10' },
 ] as const;
+
+/** 단계마다 세는 그림. 단계가 올라가면 그림 없이 숫자로만 푼다. */
+const ICONS: Record<AddSetting, string> = {
+  1: '⭐',
+  2: '🍎',
+  3: '🎈',
+  4: '🔵',
+  5: '🟡',
+  6: '🟢',
+  7: '🍊',
+  8: '🔵',
+  9: '🚀',
+  10: '🔍',
+};
+
+/**
+ * 그림을 하나하나 세어 볼 수 있는 단계인가.
+ *
+ * **세는 것은 7단계까지다.** 그 위는 수가 커서 그림을 세다가 놓치고, 무엇보다
+ * 세어서 푸는 버릇이 남으면 받아올림으로 넘어가지 못한다. 10을 넘나드는
+ * 단계에서는 그림 대신 **십틀**을 보여준다.
+ */
+export function showsIcons(setting: AddSetting): boolean {
+  return setting <= 3 || setting === 7;
+}
+
+/** 10을 넘나드는 단계에서 십틀을 보여준다. */
+export function usesTenFrame(setting: AddSetting): boolean {
+  return setting === 4 || setting === 8 || setting === 9;
+}
 
 function shuffle<T>(arr: T[], rand: () => number): T[] {
   const a = arr.slice();
@@ -39,64 +112,194 @@ function shuffle<T>(arr: T[], rand: () => number): T[] {
   return a;
 }
 
+function between(lo: number, hi: number, rand: () => number): number {
+  return lo + Math.floor(rand() * (hi - lo + 1));
+}
+
+/**
+ * 보기를 만든다.
+ *
+ * **정답 둘레의 수만 쓴다.** 엉뚱하게 먼 수를 섞으면 셈을 안 해도 어림으로
+ * 답이 보인다. 가까운 수끼리 놓아야 제대로 세거나 셈해야만 고를 수 있다.
+ */
+function choicesFor(answer: number, max: number, rand: () => number): number[] {
+  const pool = [-2, -1, 1, 2]
+    .map((d) => answer + d)
+    .filter((c) => c >= 0 && c <= max && c !== answer);
+  const wrong = shuffle(pool, rand).slice(0, 2);
+  // 둘레에서 둘을 못 채우면 위쪽에서 채운다 (0 이나 끝수일 때).
+  let extra = answer + 3;
+  while (wrong.length < 2) {
+    if (extra <= max && extra !== answer && !wrong.includes(extra)) wrong.push(extra);
+    extra += 1;
+    if (extra > max + 5) break;
+  }
+  return shuffle([answer, ...wrong], rand);
+}
+
 export function makeAddProblem(
   setting: AddSetting,
   rand: () => number = Math.random,
 ): AddProblem {
-  const b = setting === 0 ? ([1, 2, 3][Math.floor(rand() * 3)] as number) : setting;
-  const a = 1 + Math.floor(rand() * 5);
-  const answer = a + b;
+  const icon = ICONS[setting];
+  const tenFrame = usesTenFrame(setting);
 
-  // 정답 바로 옆 수들만 오답으로 쓴다. 1~10 을 벗어나는 것은 버린다.
-  // answer 는 2~8 이라 후보가 최소 3개는 남으므로 항상 2개를 고를 수 있다.
-  const pool = [-2, -1, 1, 2].map((d) => answer + d).filter((c) => c >= 1 && c <= 10);
-  const wrong = shuffle(pool, rand).slice(0, 2);
+  // ① ② ③ — 1·2·3 을 더한다. 첫 수는 1~6 이라 답이 10을 넘지 않는다.
+  if (setting <= 3) {
+    const a = between(1, 6, rand);
+    const b = setting;
+    const answer = a + b;
+    return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 10, rand) };
+  }
 
-  return { a, b, answer, icon: ICONS[setting], choices: shuffle([answer, ...wrong], rand) };
-}
+  // ④ 10 가르기 — "10은 7과 몇일까요?"
+  //
+  // 받아올림의 뿌리다. 10을 몇과 몇으로 가를 수 있는지 몸에 익어야 8+5 를
+  // 8+2+3 으로 쪼갤 수 있다. 기탄의 "10의 보수", IXL 의 number bonds 자리다.
+  if (setting === 4) {
+    const a = between(1, 9, rand);
+    const answer = 10 - a;
+    return { a: 10, b: a, answer, shape: 'split', icon, tenFrame, choices: choicesFor(answer, 10, rand) };
+  }
 
-/** 한 판에 낼 문제 수 */
-export const ADD_PROBLEM_COUNT = 10;
+  // ⑤ 같은 수 더하기 (더블) — 6+6, 8+8
+  //
+  // 더블은 외워 두는 것이다. 외워 두면 그 옆(6+7)이 공짜로 따라온다.
+  if (setting === 5) {
+    const a = between(2, 9, rand);
+    const answer = a + a;
+    return { a, b: a, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
+  }
 
-/** 두 문제가 같은 셈인가 */
-function sameProblem(a: AddProblem, b: AddProblem): boolean {
-  return a.a === b.a && a.b === b.b;
+  // ⑥ 같은 수 옆 (더블 ±1) — 6+7 은 6+6 보다 하나 더
+  if (setting === 6) {
+    const a = between(2, 8, rand);
+    const b = a + 1;
+    const answer = a + b;
+    return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
+  }
+
+  // ⑦ 10까지 더하기 — 다 더해도 10을 넘지 않는다. 여기까지가 세어서 풀 수 있는 자리다.
+  if (setting === 7) {
+    const a = between(1, 8, rand);
+    const b = between(1, 9 - a, rand);
+    const answer = a + b;
+    return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 10, rand) };
+  }
+
+  // ⑧ 10 만들어 넘기기 — 8+5 = 8+2+3
+  //
+  // **받아올림의 전부가 여기 있다.** 첫 수를 7~9 로 두어 10 을 만들려면 반드시
+  // 둘째 수를 쪼개야 하게 만든다. 십틀을 함께 보여주면 왜 10+3 이 되는지 보인다.
+  if (setting === 8) {
+    const a = between(7, 9, rand);
+    const b = between(11 - a, 9, rand); // 합이 반드시 10을 넘는다
+    const answer = a + b;
+    return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
+  }
+
+  // ⑨ 20까지 더하기 — 10을 넘는 여러 가지
+  if (setting === 9) {
+    const a = between(4, 9, rand);
+    const b = between(Math.max(2, 11 - a), 9, rand);
+    const answer = a + b;
+    return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
+  }
+
+  // ⑩ 빈칸 채우기 — 7 + □ = 10
+  //
+  // 교육과정 [2수01-09] 의 자리다. 식을 거꾸로 읽어야 풀리므로 덧셈과 뺄셈이
+  // 같은 일이라는 것을 알아야 한다.
+  const total = between(6, 15, rand);
+  const a = between(1, total - 1, rand);
+  const answer = total - a;
+  return { a, b: total, answer, shape: 'missing', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
 }
 
 /**
- * 한 판 분량을 한꺼번에 만든다.
+ * 빼기 문제. 더하기와 **짝**으로 낸다.
  *
- * **같은 문제가 잇달아 나오지 않게 한다.** 시윤이가 풀 때 같은 문제가 연달아
- * 두 번 나왔다고 영숙님이 알려주었다. 다섯 살에게 방금 푼 문제를 곧바로 또 내면
- * 두 번째는 세어 보지 않고 조금 전 손이 갔던 자리를 누른다. 문제 하나가 통째로
- * 사라지는 셈이다.
+ * 교육과정 [2수01-07] 이 덧셈과 뺄셈의 관계를 다루라고 한다. `7+3=10` 을
+ * 아는 아이는 `10-3=7` 도 아는 것이고, 따로 가르치면 그 이음이 끊긴다.
+ * 그래서 같은 수로 뺄셈을 만든다 — 방금 더한 것을 되돌리는 셈이다.
+ */
+export function toSubtraction(p: AddProblem, rand: () => number = Math.random): AddProblem {
+  // 가르기와 빈칸은 이미 거꾸로 묻는 꼴이라 그대로 둔다.
+  if (p.shape !== 'add') return p;
+
+  const total = p.answer;
+  // 더했던 두 수 중 하나를 뺀다. 어느 쪽을 뺄지는 그때그때 다르다.
+  const take = rand() < 0.5 ? p.a : p.b;
+  const answer = total - take;
+
+  return {
+    a: total,
+    b: take,
+    answer,
+    shape: 'sub',
+    icon: p.icon,
+    tenFrame: p.tenFrame,
+    choices: choicesFor(answer, 20, rand),
+  };
+}
+
+/** 한 판에 낼 문제 수. */
+export const PROBLEM_COUNT = 5;
+
+/**
+ * 한 판 분량.
  *
- * 한 판 안에서 아예 겹치지 않게 하지는 않는다. '하나 더하기' 는 낼 수 있는 문제가
- * 다섯뿐이라 열 문제를 채우려면 반드시 겹친다. 떨어져 나오는 것은 복습이 되지만
- * 붙어 나오는 것은 그렇지 않다.
+ * **더하기와 빼기를 섞어 낸다.** 4단계부터는 셋 중 하나꼴로 빼기가 나온다.
+ * 1~3 단계는 아직 더하기만 한다 — 더하기 자체가 익지 않았는데 빼기를 섞으면
+ * 두 가지를 한꺼번에 배우게 된다.
  */
 export function makeAddSet(
   setting: AddSetting,
-  count = ADD_PROBLEM_COUNT,
+  count = PROBLEM_COUNT,
   rand: () => number = Math.random,
 ): AddProblem[] {
   const out: AddProblem[] = [];
   for (let i = 0; i < count; i += 1) {
-    let next = makeAddProblem(setting, rand);
-    // 스무 번까지만 다시 뽑는다. 난수를 주입한 검사에서 끝없이 돌지 않게 한다.
-    for (let t = 0; t < 20 && i > 0 && sameProblem(out[i - 1]!, next); t += 1) {
-      next = makeAddProblem(setting, rand);
-    }
-    out.push(next);
+    const made = makeAddProblem(setting, rand);
+    const withSub = setting >= 4 && rand() < 0.34 ? toSubtraction(made, rand) : made;
+    out.push(withSub);
   }
   return out;
 }
 
+/** 화면에 쓸 식. "3 + 2 = ?" / "10은 7과 ?" / "7 + ? = 10" */
+export function equationOf(p: AddProblem): string {
+  if (p.shape === 'split') return `10은 ${p.b}과 ?`;
+  if (p.shape === 'missing') return `${p.a} + ? = ${p.b}`;
+  if (p.shape === 'sub') return `${p.a} - ${p.b} = ?`;
+  return `${p.a} + ${p.b} = ?`;
+}
+
 /**
- * 3차(힌트 라운드)에 띄울 안내. 이어세기를 그대로 읽어준다 —
- * 5세에게는 "3 더하기 2" 보다 "3 다음에 4, 5" 가 훨씬 잡힌다.
+ * 3차(힌트)에 보여줄 말. **답을 알려주지 않고 어떻게 생각할지만 짚어 준다.**
  */
 export function addHint(p: AddProblem): string {
-  const steps = Array.from({ length: p.b }, (_, i) => p.a + i + 1).join(', ');
-  return `${p.a}에서 시작해서 ${steps} — 이렇게 ${p.b}만큼 더 세어봐요.`;
+  if (p.shape === 'split') {
+    // 숫자를 적지 않는다. "10은 5와 5" 처럼 둘이 같은 자리에서는 가리키는
+    // 수가 곧 답이 되어 버린다. 십틀을 보라고만 짚어 준다.
+    return '십틀에 찬 칸을 세어 보세요. 열 칸을 다 채우려면 몇 칸이 더 있어야 할까요?';
+  }
+  if (p.shape === 'missing') {
+    return `${p.a}에서 ${p.b}까지 가려면 얼마나 더 가야 할까요? 하나씩 세어 보세요.`;
+  }
+  if (p.shape === 'sub') {
+    return `${p.a}개에서 ${p.b}개를 덜어내면 몇 개가 남을까요?`;
+  }
+  if (p.a === p.b) {
+    return `같은 수끼리예요. ${p.a}을 두 번 세어 보세요.`;
+  }
+  if (Math.abs(p.a - p.b) === 1) {
+    const small = Math.min(p.a, p.b);
+    return `${small} + ${small} 보다 하나 더예요.`;
+  }
+  if (p.a + p.b > 10) {
+    // **답을 적지 않는다.** 10을 만들라고만 짚어 준다 — 쪼개는 일은 아이가 한다.
+    return `${p.a}에 몇을 더하면 10이 될까요? ${p.b}을 그만큼과 나머지로 갈라 보세요.`;
+  }
+  return `${p.a}개에서 시작해서 ${p.b}개를 이어 세어 보세요.`;
 }

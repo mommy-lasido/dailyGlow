@@ -17,7 +17,9 @@ import {
 import {
   ADD_SETTINGS,
   addHint,
+  equationOf,
   makeAddSet,
+  showsIcons,
   type AddProblem,
   type AddSetting,
 } from './generate';
@@ -156,25 +158,14 @@ export function AddPlayActivity({ onFinish }: ActivityProps) {
       <Progress total={quiz.queue.length} done={done} />
 
       <Card className="flex flex-col items-center gap-5 text-center">
-        <div className="flex min-h-[3.5rem] flex-wrap items-center justify-center gap-3 text-3xl">
-          <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-glow-50 px-3 py-2">
-            {Array.from({ length: problem.a }).map((_, i) => (
-              <span key={i}>{problem.icon}</span>
-            ))}
-          </span>
-          <span className="text-slate-400">＋</span>
-          <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-glow-50 px-3 py-2">
-            {Array.from({ length: problem.b }).map((_, i) => (
-              <span key={i}>{problem.icon}</span>
-            ))}
-          </span>
-        </div>
+        {/* 무엇으로 보여줄지는 단계가 정한다 — 세는 그림 · 십틀 · 아무것도 없음. */}
+        <ProblemPicture problem={problem} setting={setting} />
 
         <div
           data-testid="equation"
           className={`font-bold text-slate-700 ${isPreReader ? 'text-6xl' : 'text-4xl'}`}
         >
-          {problem.a} + {problem.b} = ?
+          {equationOf(problem)}
         </div>
 
         {quiz.round === 3 ? (
@@ -209,6 +200,107 @@ export function AddPlayActivity({ onFinish }: ActivityProps) {
       <Button variant="ghost" onClick={backToMenu}>
         ← 다시 고르기
       </Button>
+    </div>
+  );
+}
+
+/**
+ * 문제를 눈에 보이게 그린다.
+ *
+ * 단계마다 다르다.
+ *   - **세는 그림** (1~3, 7단계) — 하나하나 세어서 푼다
+ *   - **십틀** (4·8·9단계) — 10칸 틀에 채운다. 10을 넘나드는 자리다
+ *   - **아무것도 없음** (5·6·10단계) — 외운 것이나 거꾸로 생각하기로 푼다
+ */
+function ProblemPicture({
+  problem,
+  setting,
+}: {
+  problem: AddProblem;
+  setting: AddSetting;
+}) {
+  if (problem.tenFrame) return <TenFrames problem={problem} />;
+  if (!showsIcons(setting)) return null;
+
+  // 빼기는 덜어내는 것이라 지워진 자리를 흐리게 남긴다 — 무엇이 빠졌는지 보인다.
+  if (problem.shape === 'sub') {
+    return (
+      <div
+        data-testid="objects"
+        className="flex min-h-[3.5rem] flex-wrap items-center justify-center gap-1 rounded-2xl bg-glow-50 px-3 py-2 text-3xl"
+      >
+        {Array.from({ length: problem.a }).map((_, i) => (
+          <span key={i} className={i >= problem.answer ? 'opacity-25 line-through' : ''}>
+            {problem.icon}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="objects"
+      className="flex min-h-[3.5rem] flex-wrap items-center justify-center gap-3 text-3xl"
+    >
+      <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-glow-50 px-3 py-2">
+        {Array.from({ length: problem.a }).map((_, i) => (
+          <span key={i}>{problem.icon}</span>
+        ))}
+      </span>
+      <span className="text-slate-400">＋</span>
+      <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-glow-50 px-3 py-2">
+        {Array.from({ length: problem.b }).map((_, i) => (
+          <span key={i}>{problem.icon}</span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * 십틀(ten frame) — 10칸 짜리 틀.
+ *
+ * 미국 유치원에서 가장 많이 쓰는 도구다. **10이 눈에 보이게** 하는 것이 전부다.
+ * 8 + 5 에서 첫 틀에 여덟 칸이 차 있으면 "두 칸만 더 넣으면 꽉 찬다" 가 보이고,
+ * 그래서 5를 2와 3으로 가르게 된다. 말로 설명하기 어려운 것을 그림이 한다.
+ *
+ * 10 가르기에서는 **한 틀만** 보여준다 — 빈칸이 곧 답이다.
+ */
+function TenFrames({ problem }: { problem: AddProblem }) {
+  // 가르기는 "10 중 몇이 찼나" 를 보여준다. 나머지 단계는 두 수를 이어 채운다.
+  const filled = problem.shape === 'split' ? problem.b : problem.a;
+  const second = problem.shape === 'split' ? 0 : problem.b;
+  const total = filled + second;
+
+  return (
+    <div data-testid="ten-frame" className="flex flex-wrap justify-center gap-4">
+      {[0, 1].map((frame) => {
+        // 두 번째 틀은 10을 넘을 때만 그린다.
+        if (frame === 1 && total <= 10) return null;
+        return (
+          <div key={frame} className="grid grid-cols-5 gap-1 rounded-2xl bg-glow-50 p-2">
+            {Array.from({ length: 10 }).map((_, i) => {
+              const index = frame * 10 + i;
+              const isFirst = index < filled;
+              const isSecond = index >= filled && index < total;
+              return (
+                <span
+                  key={i}
+                  data-filled={isFirst || isSecond ? 'yes' : undefined}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 ${
+                    isFirst
+                      ? 'border-glow-500 bg-glow-300'
+                      : isSecond
+                        ? 'border-sky-400 bg-sky-200'
+                        : 'border-dashed border-glow-300'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }

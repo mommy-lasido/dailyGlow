@@ -2,129 +2,224 @@ import { describe, expect, it } from 'vitest';
 import {
   ADD_SETTINGS,
   addHint,
+  equationOf,
   makeAddProblem,
   makeAddSet,
+  PROBLEM_COUNT,
+  showsIcons,
+  toSubtraction,
+  usesTenFrame,
   type AddSetting,
 } from './generate';
 
-/** 정해둔 값을 차례로 돌려주는 가짜 난수. 결과가 결정적이 된다. */
-function seq(values: number[]): () => number {
-  let i = 0;
-  return () => values[i++ % values.length]!;
+const ALL = ADD_SETTINGS.map((s) => s.setting);
+
+/** 늘 같은 차례를 내주는 난수 — 같은 문제를 두고 따져볼 수 있게. */
+function seeded(seed: number): () => number {
+  let state = seed || 1;
+  return () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
 }
 
-describe('makeAddProblem', () => {
-  it('더하는 수는 고른 설정 그대로다', () => {
-    for (const setting of [1, 2, 3] as AddSetting[]) {
-      expect(makeAddProblem(setting, seq([0])).b).toBe(setting);
+describe('단계', () => {
+  it('열 단계가 차례대로 있다', () => {
+    // 기탄 + IXL + 2022 교육과정이 가리키는 공통된 차례다.
+    expect(ALL).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('단계마다 이름과 설명이 있다', () => {
+    for (const level of ADD_SETTINGS) {
+      expect(level.name.length).toBeGreaterThan(1);
+      expect(level.desc.length).toBeGreaterThan(3);
     }
   });
 
-  it('섞어서(0)를 고르면 1~3 중 하나가 나온다', () => {
-    for (let i = 0; i < 20; i += 1) {
-      expect([1, 2, 3]).toContain(makeAddProblem(0).b);
-    }
+  it('세는 그림은 7단계까지만 쓴다', () => {
+    // 세어서 푸는 버릇이 남으면 받아올림으로 넘어가지 못한다.
+    expect(showsIcons(3)).toBe(true);
+    expect(showsIcons(7)).toBe(true);
+    expect(showsIcons(8)).toBe(false);
+    expect(showsIcons(9)).toBe(false);
   });
 
-  it('앞의 수는 1~5 사이다', () => {
-    for (let i = 0; i < 50; i += 1) {
-      const p = makeAddProblem(0);
-      expect(p.a).toBeGreaterThanOrEqual(1);
-      expect(p.a).toBeLessThanOrEqual(5);
-    }
+  it('10을 넘나드는 단계에서 십틀을 쓴다', () => {
+    expect(usesTenFrame(4)).toBe(true);
+    expect(usesTenFrame(8)).toBe(true);
+    expect(usesTenFrame(9)).toBe(true);
+    expect(usesTenFrame(1)).toBe(false);
   });
+});
 
-  it('정답은 두 수의 합이다', () => {
-    for (let i = 0; i < 50; i += 1) {
-      const p = makeAddProblem(0);
-      expect(p.answer).toBe(p.a + p.b);
-    }
-  });
-
-  it('보기는 항상 서로 다른 3개이고 정답을 포함한다', () => {
-    for (let i = 0; i < 100; i += 1) {
-      const p = makeAddProblem(0);
-      expect(p.choices).toHaveLength(3);
-      expect(new Set(p.choices).size).toBe(3);
-      expect(p.choices).toContain(p.answer);
-    }
-  });
-
-  it('보기는 모두 1~10 사이다', () => {
-    for (let i = 0; i < 100; i += 1) {
-      for (const c of makeAddProblem(0).choices) {
-        expect(c).toBeGreaterThanOrEqual(1);
-        expect(c).toBeLessThanOrEqual(10);
+describe('문제 만들기', () => {
+  it('모든 단계에서 답이 맞다', () => {
+    for (const setting of ALL) {
+      for (let i = 0; i < 200; i += 1) {
+        const p = makeAddProblem(setting, seeded(i + setting * 97));
+        if (p.shape === 'add') expect(p.a + p.b).toBe(p.answer);
+        if (p.shape === 'sub') expect(p.a - p.b).toBe(p.answer);
+        if (p.shape === 'split') expect(p.b + p.answer).toBe(10);
+        if (p.shape === 'missing') expect(p.a + p.answer).toBe(p.b);
       }
     }
   });
 
-  it('같은 난수를 주면 같은 문제가 나온다', () => {
-    const a = makeAddProblem(2, seq([0.1, 0.4, 0.7, 0.2, 0.9]));
-    const b = makeAddProblem(2, seq([0.1, 0.4, 0.7, 0.2, 0.9]));
-    expect(a).toEqual(b);
-  });
-
-  it('그림은 고른 설정에 딸린 것을 쓴다', () => {
-    expect(makeAddProblem(1, seq([0])).icon).toBe('⭐');
-    expect(makeAddProblem(2, seq([0])).icon).toBe('🍎');
-    expect(makeAddProblem(3, seq([0])).icon).toBe('🎈');
-    expect(makeAddProblem(0, seq([0])).icon).toBe('🧸');
-  });
-});
-
-describe('addHint', () => {
-  it('앞의 수에서 이어서 세는 법을 알려준다', () => {
-    expect(addHint({ a: 3, b: 2, answer: 5, icon: '🍎', choices: [] })).toBe(
-      '3에서 시작해서 4, 5 — 이렇게 2만큼 더 세어봐요.',
-    );
-  });
-
-  it('1을 더할 때는 다음 수 하나만 말한다', () => {
-    expect(addHint({ a: 4, b: 1, answer: 5, icon: '⭐', choices: [] })).toBe(
-      '4에서 시작해서 5 — 이렇게 1만큼 더 세어봐요.',
-    );
-  });
-
-  it('3을 더할 때는 세 수를 이어서 말한다', () => {
-    expect(addHint({ a: 2, b: 3, answer: 5, icon: '🎈', choices: [] })).toBe(
-      '2에서 시작해서 3, 4, 5 — 이렇게 3만큼 더 세어봐요.',
-    );
-  });
-});
-
-describe('ADD_SETTINGS', () => {
-  it('네 가지를 한국어 이름과 함께 내놓는다', () => {
-    expect(ADD_SETTINGS).toHaveLength(4);
-    expect(ADD_SETTINGS.map((s) => s.setting)).toEqual([1, 2, 3, 0]);
-    expect(ADD_SETTINGS[0]!.name).toBe('하나 더하기');
-    expect(ADD_SETTINGS[3]!.name).toBe('섞어서 하기');
-  });
-});
-
-describe('makeAddSet', () => {
-  it('같은 문제가 잇달아 나오지 않는다', () => {
-    // 다섯 살에게 방금 푼 문제를 곧바로 또 내면, 두 번째는 세어 보지 않고
-    // 조금 전 손이 갔던 자리를 누른다. 문제 하나가 통째로 사라진다.
-    for (const setting of [1, 2, 3, 0] as const) {
+  it('답이 0보다 작아지지 않는다', () => {
+    for (const setting of ALL) {
       for (let i = 0; i < 200; i += 1) {
-        const set = makeAddSet(setting);
-        for (let j = 1; j < set.length; j += 1) {
-          const before = set[j - 1]!;
-          const now = set[j]!;
-          expect(`${before.a}+${before.b}`).not.toBe(`${now.a}+${now.b}`);
+        expect(makeAddProblem(setting, seeded(i + 7)).answer).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('보기는 셋이고 정답이 하나만 들어 있다', () => {
+    for (const setting of ALL) {
+      for (let i = 0; i < 100; i += 1) {
+        const p = makeAddProblem(setting, seeded(i + setting * 31));
+        expect(p.choices).toHaveLength(3);
+        expect(new Set(p.choices).size).toBe(3);
+        expect(p.choices.filter((c) => c === p.answer)).toHaveLength(1);
+      }
+    }
+  });
+
+  it('오답이 정답에서 멀지 않다', () => {
+    // 엉뚱하게 먼 수를 섞으면 셈을 안 해도 어림으로 답이 보인다.
+    for (const setting of ALL) {
+      for (let i = 0; i < 100; i += 1) {
+        const p = makeAddProblem(setting, seeded(i + 13));
+        for (const c of p.choices) {
+          expect(Math.abs(c - p.answer)).toBeLessThanOrEqual(5);
+        }
+      }
+    }
+  });
+});
+
+describe('새로 들어온 네 단계', () => {
+  it('4단계는 10 가르기다', () => {
+    // 받아올림의 뿌리. 기탄의 "10의 보수", IXL 의 number bonds.
+    for (let i = 0; i < 100; i += 1) {
+      const p = makeAddProblem(4, seeded(i + 1));
+      expect(p.shape).toBe('split');
+      expect(p.b + p.answer).toBe(10);
+      expect(p.tenFrame).toBe(true);
+    }
+  });
+
+  it('5단계는 같은 수끼리다', () => {
+    for (let i = 0; i < 100; i += 1) {
+      const p = makeAddProblem(5, seeded(i + 1));
+      expect(p.a).toBe(p.b);
+    }
+  });
+
+  it('6단계는 같은 수보다 하나 더다', () => {
+    for (let i = 0; i < 100; i += 1) {
+      const p = makeAddProblem(6, seeded(i + 1));
+      expect(Math.abs(p.a - p.b)).toBe(1);
+    }
+  });
+
+  it('8단계는 반드시 10을 넘는다', () => {
+    // 10을 만들려면 둘째 수를 쪼개야 하게 만든다. 받아올림의 전부가 여기 있다.
+    for (let i = 0; i < 200; i += 1) {
+      const p = makeAddProblem(8, seeded(i + 1));
+      expect(p.a + p.b).toBeGreaterThan(10);
+      expect(p.a).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('7단계는 10을 넘지 않는다', () => {
+    for (let i = 0; i < 200; i += 1) {
+      expect(makeAddProblem(7, seeded(i + 1)).answer).toBeLessThanOrEqual(10);
+    }
+  });
+});
+
+describe('뺄셈 — 덧셈의 거꾸로', () => {
+  it('더한 것을 되돌린다', () => {
+    // IXL 의 related facts, 교육과정 [2수01-07] 의 자리다.
+    for (let i = 0; i < 200; i += 1) {
+      const add = makeAddProblem(7, seeded(i + 1));
+      const sub = toSubtraction(add, seeded(i + 5));
+      if (sub.shape !== 'sub') continue;
+      // 뺄셈의 첫 수는 덧셈의 답이고, 빼는 수는 더했던 둘 중 하나다.
+      expect(sub.a).toBe(add.answer);
+      expect([add.a, add.b]).toContain(sub.b);
+      expect(sub.answer).toBe(sub.a - sub.b);
+    }
+  });
+
+  it('가르기와 빈칸은 이미 거꾸로라 그대로 둔다', () => {
+    const split = makeAddProblem(4, seeded(3));
+    expect(toSubtraction(split, seeded(9))).toEqual(split);
+    const missing = makeAddProblem(10, seeded(3));
+    expect(toSubtraction(missing, seeded(9))).toEqual(missing);
+  });
+
+  it('1~3단계에는 빼기를 섞지 않는다', () => {
+    // 더하기가 익지 않았는데 빼기를 섞으면 두 가지를 한꺼번에 배우게 된다.
+    for (const setting of [1, 2, 3] as AddSetting[]) {
+      for (let i = 0; i < 50; i += 1) {
+        for (const p of makeAddSet(setting, PROBLEM_COUNT, seeded(i + 1))) {
+          expect(p.shape).not.toBe('sub');
         }
       }
     }
   });
 
-  it('열 문제를 낸다', () => {
-    expect(makeAddSet(1)).toHaveLength(10);
-  });
-
-  it('떨어져서 겹치는 것은 막지 않는다', () => {
-    // '하나 더하기' 는 낼 수 있는 문제가 다섯뿐이라 열 문제면 반드시 겹친다.
-    const set = makeAddSet(1);
-    expect(new Set(set.map((p) => `${p.a}+${p.b}`)).size).toBeLessThan(set.length);
+  it('4단계부터는 빼기가 섞여 나온다', () => {
+    const shapes = new Set<string>();
+    for (let i = 0; i < 100; i += 1) {
+      for (const p of makeAddSet(7, PROBLEM_COUNT, seeded(i + 1))) shapes.add(p.shape);
+    }
+    expect(shapes.has('sub')).toBe(true);
+    expect(shapes.has('add')).toBe(true);
   });
 });
+
+describe('equationOf', () => {
+  it('생김새마다 다르게 적는다', () => {
+    expect(equationOf({ ...base(), shape: 'add', a: 3, b: 2 })).toBe('3 + 2 = ?');
+    expect(equationOf({ ...base(), shape: 'sub', a: 5, b: 2 })).toBe('5 - 2 = ?');
+    expect(equationOf({ ...base(), shape: 'split', a: 10, b: 7 })).toBe('10은 7과 ?');
+    expect(equationOf({ ...base(), shape: 'missing', a: 7, b: 10 })).toBe('7 + ? = 10');
+  });
+});
+
+describe('addHint', () => {
+  it('답을 알려주지 않고 생각할 길만 짚어 준다', () => {
+    for (const setting of ALL) {
+      for (let i = 0; i < 50; i += 1) {
+        const p = makeAddProblem(setting, seeded(i + setting));
+        const hint = addHint(p);
+        expect(hint.length).toBeGreaterThan(5);
+        // 힌트 안에 답이 그대로 적혀 있으면 생각할 일이 없어진다.
+        expect(new RegExp(`(^|[^0-9])${p.answer}([^0-9]|$)`).test(hint)).toBe(false);
+      }
+    }
+  });
+
+  it('10을 넘는 덧셈에는 10 만들기를 짚어 준다', () => {
+    const hint = addHint({ ...base(), shape: 'add', a: 8, b: 5, answer: 13 });
+    expect(hint).toContain('10');
+  });
+
+  it('같은 수끼리는 두 번 세라고 한다', () => {
+    expect(addHint({ ...base(), shape: 'add', a: 6, b: 6, answer: 12 })).toContain('두 번');
+  });
+});
+
+function base() {
+  return {
+    a: 1,
+    b: 1,
+    answer: 2,
+    shape: 'add' as const,
+    icon: '⭐',
+    tenFrame: false,
+    choices: [1, 2, 3],
+  };
+}

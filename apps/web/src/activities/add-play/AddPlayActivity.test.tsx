@@ -76,7 +76,9 @@ describe('AddPlayActivity', () => {
   it('먼저 무엇을 연습할지 고르게 한다', () => {
     renderActivity();
     expect(screen.getByText(/뭘 연습해볼까/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /섞어서 하기/ })).toBeInTheDocument();
+    // 단계를 교재 차례대로 열 개 둔다 — 10 가르기 · 더블 · 10 만들어 넘기기까지.
+    expect(screen.getByRole('button', { name: /10 가르기/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /10 만들어 넘기기/ })).toBeInTheDocument();
   });
 
   it('고르면 첫 문제가 나온다', () => {
@@ -153,7 +155,8 @@ describe('AddPlayActivity', () => {
     goOn();
     clickWrong();
     goOn();
-    expect(screen.getByTestId('hint')).toHaveTextContent(/이렇게 .*만큼 더 세어봐요/);
+    // 힌트는 답을 알려주지 않고 어떻게 생각할지만 짚어 준다.
+    expect(screen.getByTestId('hint').textContent ?? '').not.toBe('');
     const stuck = screen.getByTestId('equation').textContent;
     clickWrong();
     expect(screen.getByText(/다시 세어볼까/)).toBeInTheDocument();
