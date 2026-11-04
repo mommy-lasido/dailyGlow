@@ -184,6 +184,34 @@ export function soundsAlike(a: string, b: string): boolean {
 }
 
 /**
+ * **기계 목소리가 뭉개는 글자인가.**
+ *
+ * 영숙님이 짚었다 — "튜 퍄 펴 같은 글자를 목소리에 따라서 좀 뭉개지는 경향이
+ * 있는 것 같아."
+ *
+ * 맞는 말이다. 기계 목소리는 글자 하나를 따로 읽을 때 **반모음(ㅑㅕㅛㅠ)과
+ * 거센소리(ㅊㅋㅌㅍ)가 겹치면** 소리가 흐려진다. 사람이 읽으면 또렷한데
+ * 기계는 그렇지 못하다.
+ *
+ * 들어도 쓸 수 없는 글자를 내면 **받아쓰기가 성립하지 않는다.** 아이가 틀려도
+ * 아이 탓이 아니다. 그래서 아예 내지 않는다.
+ *
+ * 낱말·문장에서는 따지지 않는다 — 앞뒤 말이 있어 또렷이 들린다.
+ */
+export function soundsMushy(text: string): boolean {
+  if ([...text].length !== 1) return false;
+  const parts = decompose(text);
+  if (!parts) return false;
+
+  /** 숨을 거세게 내는 소리. 기계가 짧게 끊어 읽어 뭉개진다. */
+  const HARSH = ['ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  /** 반모음이 앞에 붙은 모음. 짧게 지나가 잘 안 들린다. */
+  const GLIDE = ['ㅑ', 'ㅕ', 'ㅛ', 'ㅠ', 'ㅒ', 'ㅖ'];
+
+  return HARSH.includes(parts.lead) && GLIDE.includes(parts.vowel);
+}
+
+/**
  * 헷갈리는 짝이 **한 장에 같이 들어가지 않게** 고른다.
  *
  * 나란히 놓지 않는 것으로는 모자란다. 한 장을 통째로 받아쓰는 동안 아이는
@@ -193,6 +221,8 @@ function pickDistinct(source: SheetRow[], count: number, rand: () => number): Sh
   const picked: SheetRow[] = [];
   for (const row of shuffle(source, rand)) {
     if (picked.length >= count) break;
+    // 기계가 뭉개는 글자는 아예 내지 않는다 — 들어도 쓸 수가 없다.
+    if (soundsMushy(row.text)) continue;
     if (picked.some((p) => soundsAlike(p.text, row.text))) continue;
     picked.push(row);
   }

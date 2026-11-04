@@ -51,14 +51,6 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
   const [startedAt, setStartedAt] = useState(0);
   /** 다 썼는가. 이때부터 답안지가 보인다. */
   const [done, setDone] = useState(false);
-  /**
-   * 무엇을 인쇄할 차례인가.
-   *
-   * 받아쓰기 종이와 답안지가 한 화면에 있으므로, 그냥 인쇄하면 **둘이 같이
-   * 나온다.** 아이 종이에 정답이 붙어 나오면 받아쓰기가 아니게 된다.
-   * 누른 단추에 따라 한 장만 남기고 나머지는 숨긴다.
-   */
-  const [printing, setPrinting] = useState<'sheet' | 'answer'>('sheet');
 
   function begin(chosen: DictationKind) {
     setKind(chosen);
@@ -75,17 +67,6 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
    * 스쳐 가면 따라오지 못한다. 한 번 읽고 잠깐 쉬었다가 다시 읽어 준다.
    * 그래도 모자라면 번호를 다시 누르면 된다 — 몇 번이든 다시 들을 수 있다.
    */
-  /**
-   * 한 장만 골라 인쇄한다.
-   *
-   * 화면이 다시 그려진 뒤에 인쇄 창을 열어야 숨김이 반영된다. 그래서 상태를
-   * 바꾸고 한 박자 쉰 다음 부른다.
-   */
-  function printOnly(what: 'sheet' | 'answer') {
-    setPrinting(what);
-    window.setTimeout(() => window.print(), 120);
-  }
-
   function read(index: number) {
     const row = rows[index];
     if (!row) return;
@@ -142,7 +123,7 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
       </div>
 
       <Card className="flex flex-wrap gap-2 print:hidden">
-        <Button size="lg" data-testid="print-sheet" onClick={() => printOnly('sheet')}>
+        <Button size="lg" data-testid="print-sheet" onClick={() => window.print()}>
           🖨️ 받아쓰기 종이 인쇄
         </Button>
         <Button variant="ghost" onClick={() => begin(kind)}>
@@ -151,27 +132,15 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
       </Card>
 
       {/* 아이가 쓸 종이. 번호와 쓸 자리만 있고 **정답은 없다.** */}
-      <div className={printing === 'sheet' ? '' : 'print:hidden'}>
-        <DictationSheet rows={rows} ruled={isRuled(kind)} at={at} onRead={read} />
-      </div>
+      <DictationSheet rows={rows} ruled={isRuled(kind)} at={at} onRead={read} />
 
       {/* ── ③ 다 쓰면 그때 답안지 ───────────────────────── */}
       {done ? (
-        <>
-          <Card className="flex flex-col gap-3 print:hidden">
-            <p className="font-bold text-glow-600">답안지</p>
-            <p className="text-sm text-slate-500">
-              채점할 때 보세요. 종이로 뽑으려면 인쇄를 누르면 돼요.
-            </p>
-            <Button size="lg" data-testid="print-answer" onClick={() => printOnly('answer')}>
-              🖨️ 답안지 인쇄
-            </Button>
-          </Card>
-
-          <div className={printing === 'answer' ? '' : 'print:hidden'}>
-            <AnswerSheet rows={rows} title={labelOf(kind)} />
-          </div>
-        </>
+        /*
+          **답은 화면에서 본다.** 영숙님이 정했다 — 채점하려고 종이를 한 장 더
+          뽑을 까닭이 없다. 아이가 쓴 종이를 들고 화면을 보면 된다.
+        */
+        <AnswerSheet rows={rows} />
       ) : (
         <Card className="flex flex-col items-center gap-3 text-center print:hidden">
           {/* 다 쓰기 전에는 답안지를 꺼내지 않는다 — 보이면 베껴쓰기가 된다. */}
@@ -265,9 +234,12 @@ function DictationSheet({
             // 문장 — 줄 위에 쓴다.
             <span className="mt-8 block flex-1 border-b-2 border-slate-300" />
           ) : (
-            // 글자·낱말 — 네모 칸에 한 글자씩. 글자 수만큼 칸을 준다.
+            // 글자·낱말 — 네모 칸에 한 글자씩.
+            //
+            // **글자 수만큼만 준다.** 예전에는 적어도 둘을 주었는데, 한 글자가
+            // 답인데 칸이 둘이면 아이가 두 글자인 줄 안다. 칸의 수가 곧 힌트다.
             <span className="flex flex-wrap gap-2">
-              {Array.from({ length: Math.max(2, [...row.text].length) }).map((_, j) => (
+              {Array.from({ length: [...row.text].length }).map((_, j) => (
                 <span
                   key={j}
                   className="block h-14 w-14 rounded-lg border-2 border-slate-300 print:h-16 print:w-16"
@@ -282,28 +254,25 @@ function DictationSheet({
 }
 
 /**
- * 답안지. 채점하는 사람이 본다.
+ * 답. 채점하는 사람이 본다.
  *
- * 아이가 **다 쓴 뒤에만** 화면에 나타난다. 받아쓰는 동안 보이면 받아쓰기가
- * 아니라 베껴쓰기가 되기 때문이다.
+ * 아이가 **다 쓴 뒤에만** 나타난다. 받아쓰는 동안 보이면 받아쓰기가 아니라
+ * 베껴쓰기가 되기 때문이다.
+ *
+ * **종이로 뽑지 않는다.** 아이가 쓴 종이를 들고 화면을 보면 되므로 한 장을
+ * 더 뽑을 까닭이 없다. 인쇄할 때는 빠진다.
  */
-function AnswerSheet({ rows, title }: { rows: SheetRow[]; title: string }) {
+function AnswerSheet({ rows }: { rows: SheetRow[] }) {
   return (
-    <div data-testid="answer-sheet" className="flex flex-col gap-2">
-      <div className="hidden print:flex print:items-end print:justify-between">
-        <span className="text-xl font-bold">{title} — 답안지</span>
-        <span className="text-sm">이름 ____________ 날짜 ____________</span>
-      </div>
-
-      <Card className="flex flex-col gap-2 print:p-0 print:shadow-none print:ring-0">
-        {rows.map((row, i) => (
-          <p key={row.text} data-testid="answer-row" className="text-xl text-slate-700">
-            <span className="mr-3 font-bold text-slate-400">{i + 1}</span>
-            {row.text}
-          </p>
-        ))}
-      </Card>
-    </div>
+    <Card data-testid="answer-sheet" className="flex flex-col gap-2 print:hidden">
+      <p className="font-bold text-glow-600">답 맞춰보기</p>
+      {rows.map((row, i) => (
+        <p key={row.text} data-testid="answer-row" className="text-xl text-slate-700">
+          <span className="mr-3 font-bold text-slate-400">{i + 1}</span>
+          {row.text}
+        </p>
+      ))}
+    </Card>
   );
 }
 

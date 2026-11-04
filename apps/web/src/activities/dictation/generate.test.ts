@@ -7,6 +7,7 @@ import {
   makeDictation,
   optionsForStage,
   soundsAlike,
+  soundsMushy,
 } from './generate';
 import { sourceFor } from '@/activities/worksheet/generate';
 
@@ -165,5 +166,37 @@ describe('soundsAlike', () => {
 
   it('낱말과 문장은 앞뒤 말이 있어 따지지 않는다', () => {
     expect(soundsAlike('나무', '너무')).toBe(false);
+  });
+
+});
+
+describe('soundsMushy', () => {
+  it('거센소리 + 반모음은 기계가 뭉갠다', () => {
+    // 영숙님이 짚었다 — "튜 퍄 펴 같은 글자가 목소리에 따라 뭉개진다."
+    expect(soundsMushy('튜')).toBe(true);
+    expect(soundsMushy('퍄')).toBe(true);
+    expect(soundsMushy('펴')).toBe(true);
+    expect(soundsMushy('츄')).toBe(true);
+    expect(soundsMushy('켜')).toBe(true);
+  });
+
+  it('또렷한 글자는 그대로 낸다', () => {
+    expect(soundsMushy('가')).toBe(false);
+    expect(soundsMushy('나')).toBe(false);
+    expect(soundsMushy('파')).toBe(false);
+    expect(soundsMushy('뉴')).toBe(false);
+  });
+
+  it('낱말·문장에서는 따지지 않는다', () => {
+    // 앞뒤 말이 있어 또렷이 들린다.
+    expect(soundsMushy('튜브')).toBe(false);
+  });
+
+  it('뭉개지는 글자는 받아쓰기에 나오지 않는다', () => {
+    for (let i = 0; i < 200; i += 1) {
+      for (const row of makeDictation('letter', 35)) {
+        expect(soundsMushy(row.text)).toBe(false);
+      }
+    }
   });
 });

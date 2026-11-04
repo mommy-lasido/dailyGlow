@@ -85,11 +85,31 @@ describe('DictationActivity', () => {
     vi.useRealTimers();
   });
 
-  it('다 쓰기 전에는 답안지가 없다', () => {
+  it('다 쓰기 전에는 답이 없다', () => {
     renderActivity();
     start();
     expect(screen.queryByTestId('answer-sheet')).not.toBeInTheDocument();
+  });
+
+  it('답은 화면에서만 보고 종이로 뽑지 않는다', () => {
+    // 아이가 쓴 종이를 들고 화면을 보면 되므로 한 장을 더 뽑을 까닭이 없다.
+    renderActivity();
+    start();
+    fireEvent.click(screen.getByTestId('dictation-done'));
+    expect(screen.getByTestId('answer-sheet')).toBeInTheDocument();
     expect(screen.queryByTestId('print-answer')).not.toBeInTheDocument();
+    // 인쇄 단추는 받아쓰기 종이 것 하나뿐이다.
+    expect(screen.getAllByRole('button', { name: /인쇄/ })).toHaveLength(1);
+  });
+
+  it('한 글자가 답이면 네모 칸도 하나다', () => {
+    // 칸의 수가 곧 힌트다. 한 글자인데 칸이 둘이면 두 글자인 줄 안다.
+    renderActivity(22);
+    start('letter');
+    for (const row of screen.getAllByTestId('dictation-row')) {
+      // 번호 단추 하나 + 네모 칸 하나.
+      expect(row.querySelectorAll('span.block').length).toBeLessThanOrEqual(1);
+    }
   });
 
   it('다 썼다고 하면 그때 답안지가 나온다', () => {
