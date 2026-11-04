@@ -6,6 +6,7 @@ import {
   labelOf,
   makeDictation,
   optionsForStage,
+  soundsAlike,
 } from './generate';
 import { sourceFor } from '@/activities/worksheet/generate';
 
@@ -123,5 +124,46 @@ describe('makeDictation', () => {
       seen.add(makeDictation('word', 22).map((r) => r.text).join('|'));
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('소리가 헷갈리는 글자가 한 장에 같이 나오지 않는다', () => {
+    // 영숙님이 시윤이와 해 보고 알려주었다 — "야 냐 인지 야 야 인지 소리가
+    // 비슷하게 들리는 게 연달아 나와서 나도 헷갈린다." 어른이 헷갈리면
+    // 아이는 맞힐 방법이 없다.
+    for (let i = 0; i < 300; i += 1) {
+      const rows = makeDictation('letter', 22);
+      for (let a = 0; a < rows.length; a += 1) {
+        for (let b = a + 1; b < rows.length; b += 1) {
+          expect(soundsAlike(rows[a]!.text, rows[b]!.text)).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe('soundsAlike', () => {
+  it('가운뎃소리가 같고 첫소리가 울리는 소리끼리면 헷갈린다', () => {
+    // 기계 목소리로는 ㅇ 과 ㄴ 이 잘 안 갈린다.
+    expect(soundsAlike('야', '냐')).toBe(true);
+    expect(soundsAlike('여', '녀')).toBe(true);
+    expect(soundsAlike('마', '나')).toBe(true);
+  });
+
+  it('첫소리가 같고 모음이 반모음 짝이면 헷갈린다', () => {
+    expect(soundsAlike('아', '야')).toBe(true);
+    expect(soundsAlike('어', '여')).toBe(true);
+    expect(soundsAlike('고', '교')).toBe(true);
+    expect(soundsAlike('두', '듀')).toBe(true);
+  });
+
+  it('또렷이 갈리는 것은 함께 내도 된다', () => {
+    expect(soundsAlike('가', '도')).toBe(false);
+    expect(soundsAlike('바', '수')).toBe(false);
+    // 받침이 다르면 갈린다.
+    expect(soundsAlike('아', '안')).toBe(false);
+  });
+
+  it('낱말과 문장은 앞뒤 말이 있어 따지지 않는다', () => {
+    expect(soundsAlike('나무', '너무')).toBe(false);
   });
 });

@@ -20,6 +20,7 @@ import {
   sourceFor,
   SHEET_OPTIONS,
 } from '@/activities/worksheet/generate';
+import { decompose } from '@dailyglow/utils';
 import { SPELLING_ITEMS } from '@/activities/spelling/content';
 import { filledSentence } from '@/activities/spelling/generate';
 
@@ -135,6 +136,70 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 /**
+ * 두 글자가 **들었을 때 헷갈리는가.**
+ *
+ * 영숙님이 시윤이와 해 보고 알려주었다 — "2, 3이 야 냐 인지 야 야 인지 소리가
+ * 비슷하게 들리는 게 연달아서 나와서 나도 헷갈린다. 아이들은 더 헷갈릴 것 같다."
+ *
+ * **어른이 헷갈리면 아이는 맞힐 방법이 없다.** 받아쓰기는 소리만 듣고 쓰는
+ * 것이라, 기계 목소리로 갈라지지 않는 짝이 한 장에 같이 들어가면 문제가
+ * 성립하지 않는다. 틀려도 아이 탓이 아니다.
+ *
+ * 헷갈리는 자리는 두 가지다.
+ *   - **가운뎃소리가 같은 꼴** — 야/냐, 여/녀 (첫소리 ㅇ 과 ㄴ 이 잘 안 갈린다)
+ *   - **같은 첫소리에 비슷한 모음** — 어/여, 오/요, 우/유 (ㅑㅕㅛㅠ 의 반모음)
+ *
+ * 한 글자짜리에서만 본다. 낱말과 문장은 앞뒤 말이 있어 갈라 들린다.
+ */
+export function soundsAlike(a: string, b: string): boolean {
+  if (a === b) return true;
+  if ([...a].length !== 1 || [...b].length !== 1) return false;
+
+  const x = decompose(a);
+  const y = decompose(b);
+  if (!x || !y) return false;
+  // 받침이 다르면 또렷이 갈린다.
+  if (x.tail !== y.tail) return false;
+
+  // ① 가운뎃소리가 같은데 첫소리가 ㅇ·ㄴ·ㅁ 처럼 울리는 소리끼리면 헷갈린다.
+  const SOFT = ['ㅇ', 'ㄴ', 'ㅁ', 'ㄹ'];
+  if (x.vowel === y.vowel && SOFT.includes(x.lead) && SOFT.includes(y.lead)) return true;
+
+  // ② 첫소리가 같은데 모음이 반모음 짝이면 헷갈린다 — 아/야, 어/여, 오/요, 우/유.
+  const PAIRS: [string, string][] = [
+    ['ㅏ', 'ㅑ'],
+    ['ㅓ', 'ㅕ'],
+    ['ㅗ', 'ㅛ'],
+    ['ㅜ', 'ㅠ'],
+    ['ㅐ', 'ㅒ'],
+    ['ㅔ', 'ㅖ'],
+  ];
+  if (x.lead === y.lead) {
+    for (const [p, q] of PAIRS) {
+      if ((x.vowel === p && y.vowel === q) || (x.vowel === q && y.vowel === p)) return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * 헷갈리는 짝이 **한 장에 같이 들어가지 않게** 고른다.
+ *
+ * 나란히 놓지 않는 것으로는 모자란다. 한 장을 통째로 받아쓰는 동안 아이는
+ * 번호를 오가며 듣기 때문에, 떨어져 있어도 같은 장에 있으면 헷갈린다.
+ */
+function pickDistinct(source: SheetRow[], count: number, rand: () => number): SheetRow[] {
+  const picked: SheetRow[] = [];
+  for (const row of shuffle(source, rand)) {
+    if (picked.length >= count) break;
+    if (picked.some((p) => soundsAlike(p.text, row.text))) continue;
+    picked.push(row);
+  }
+  return picked;
+}
+
+/**
  * 받아쓰기 한 장.
  *
  * 같은 것이 두 번 나오지 않는다. 낼 것이 한 장 분량보다 적으면 있는 만큼만
@@ -146,7 +211,15 @@ export function makeDictation(
   rand: () => number = Math.random,
 ): SheetRow[] {
   const source = kind === 'spelling' ? spellingSentences() : sourceFor(kind, stage);
-  return shuffle(source, rand).slice(0, Math.min(countFor(kind), source.length));
+  const count = Math.min(countFor(kind), source.length);
+
+  // 글자 한 자짜리만 소리가 겹칠 수 있다. 낱말·문장은 앞뒤 말이 있어 갈라 들린다.
+  if (kind !== 'letter') return shuffle(source, rand).slice(0, count);
+
+  const picked = pickDistinct(source, count, rand);
+  // 헷갈리지 않는 것만 모으다 모자라면 있는 만큼만 낸다 — 억지로 채우면
+  // 헷갈리는 짝을 도로 넣는 셈이다.
+  return picked;
 }
 
 /** 쓰기 연습지와 같은 갈래 이름을 쓴다 — 두 곳이 어긋나지 않게. */

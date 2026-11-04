@@ -157,4 +157,19 @@ describe('DictationActivity', () => {
     // 들으면서 손으로 써야 하므로 평소보다 느리게 읽는다.
     expect(Number(rate)).toBeLessThan(0.9);
   });
+
+  it('번호마다 스피커가 달려 있다', () => {
+    // 번호만 있으면 그것이 눌러서 듣는 것인 줄 아이가 모른다.
+    renderActivity();
+    start();
+    for (const button of screen.getAllByTestId('dictation-say')) {
+      expect(button.textContent).toContain('🔊');
+    }
+  });
+
+  it('스피커 단추에 몇 번인지 읽히는 이름이 붙어 있다', () => {
+    renderActivity();
+    start();
+    expect(screen.getByRole('button', { name: '1번 읽어주기' })).toBeInTheDocument();
+  });
 });

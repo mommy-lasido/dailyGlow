@@ -161,6 +161,12 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
           번호를 누르면 읽어줘요. 몇 번이든 다시 들을 수 있어요.
         </p>
 
+        {/*
+          **번호마다 스피커를 단다.** 영숙님이 짚었다 — 번호만 있으면 그것이
+          눌러서 듣는 것인 줄 아이가 모른다. 스피커가 보이면 누른다.
+
+          한 줄에 다섯 칸. 문장은 수가 적어 더 큼직하게 들어간다.
+        */}
         <div className="grid grid-cols-5 gap-2">
           {rows.map((row, i) => (
             <button
@@ -169,18 +175,20 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
               data-testid="dictation-say"
               data-index={i}
               onClick={() => read(i)}
-              className={`min-h-touch rounded-2xl py-3 text-2xl font-bold transition-transform active:scale-95 ${
+              aria-label={`${i + 1}번 읽어주기`}
+              className={`min-h-touch flex flex-col items-center justify-center gap-0.5 rounded-2xl py-3 transition-transform active:scale-95 ${
                 at === i ? 'bg-glow-300 text-slate-700' : 'bg-glow-50 text-glow-700'
               }`}
             >
-              {i + 1}
+              <span className="text-2xl leading-none">🔊</span>
+              <span className="text-xl font-bold leading-none">{i + 1}</span>
             </button>
           ))}
         </div>
 
         {at !== null ? (
           <p className="text-center text-lg font-bold text-glow-600">
-            🔊 {at + 1}번을 읽어주고 있어요
+            {at + 1}번을 읽어주고 있어요
           </p>
         ) : null}
       </Card>
