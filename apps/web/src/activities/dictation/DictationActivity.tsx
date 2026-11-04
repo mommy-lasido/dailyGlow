@@ -152,46 +152,8 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
 
       {/* 아이가 쓸 종이. 번호와 쓸 자리만 있고 **정답은 없다.** */}
       <div className={printing === 'sheet' ? '' : 'print:hidden'}>
-        <DictationSheet rows={rows} ruled={isRuled(kind)} />
+        <DictationSheet rows={rows} ruled={isRuled(kind)} at={at} onRead={read} />
       </div>
-
-      {/* 듣는 자리. 인쇄물에는 나오지 않는다. */}
-      <Card className="flex flex-col gap-4 print:hidden">
-        <p className="text-center text-slate-500">
-          번호를 누르면 읽어줘요. 몇 번이든 다시 들을 수 있어요.
-        </p>
-
-        {/*
-          **번호마다 스피커를 단다.** 영숙님이 짚었다 — 번호만 있으면 그것이
-          눌러서 듣는 것인 줄 아이가 모른다. 스피커가 보이면 누른다.
-
-          한 줄에 다섯 칸. 문장은 수가 적어 더 큼직하게 들어간다.
-        */}
-        <div className="grid grid-cols-5 gap-2">
-          {rows.map((row, i) => (
-            <button
-              key={row.text}
-              type="button"
-              data-testid="dictation-say"
-              data-index={i}
-              onClick={() => read(i)}
-              aria-label={`${i + 1}번 읽어주기`}
-              className={`min-h-touch flex flex-col items-center justify-center gap-0.5 rounded-2xl py-3 transition-transform active:scale-95 ${
-                at === i ? 'bg-glow-300 text-slate-700' : 'bg-glow-50 text-glow-700'
-              }`}
-            >
-              <span className="text-2xl leading-none">🔊</span>
-              <span className="text-xl font-bold leading-none">{i + 1}</span>
-            </button>
-          ))}
-        </div>
-
-        {at !== null ? (
-          <p className="text-center text-lg font-bold text-glow-600">
-            {at + 1}번을 읽어주고 있어요
-          </p>
-        ) : null}
-      </Card>
 
       {/* ── ③ 다 쓰면 그때 답안지 ───────────────────────── */}
       {done ? (
@@ -246,7 +208,18 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
  * 글자·낱말은 네모 칸에, 문장은 줄에 쓴다 — 쓰기 연습지와 같은 까닭이다.
  * 문장을 칸에 가두면 띄어쓰기가 사라지고 줄공책과 모양이 달라진다.
  */
-function DictationSheet({ rows, ruled }: { rows: SheetRow[]; ruled: boolean }) {
+function DictationSheet({
+  rows,
+  ruled,
+  at,
+  onRead,
+}: {
+  rows: SheetRow[];
+  ruled: boolean;
+  /** 지금 읽어 주고 있는 번호 */
+  at: number | null;
+  onRead: (index: number) => void;
+}) {
   return (
     <div data-testid="dictation-sheet" className="flex flex-col gap-5 print:gap-8">
       {/* 인쇄물에만 나오는 머리글. 이름을 적을 자리를 둔다. */}
@@ -255,9 +228,38 @@ function DictationSheet({ rows, ruled }: { rows: SheetRow[]; ruled: boolean }) {
         <span className="text-sm">이름 ____________ 날짜 ____________</span>
       </div>
 
+      <p className="text-slate-500 print:hidden">
+        번호를 누르면 읽어줘요. 몇 번이든 다시 들을 수 있어요.
+      </p>
+
       {rows.map((row, i) => (
         <div key={row.text} data-testid="dictation-row" className="flex items-start gap-3">
-          <span className="w-7 shrink-0 pt-3 text-lg font-bold text-slate-400">{i + 1}</span>
+          {/*
+            **번호가 곧 스피커다.** 영숙님이 짚었다 — 듣는 칸을 따로 아래에 두니
+            아이가 쓰는 자리와 듣는 자리를 오가야 했다. 쓸 칸 바로 옆에서 누르면
+            눈이 움직일 일이 없다.
+
+            인쇄하면 단추가 아니라 **번호만** 남는다.
+          */}
+          <button
+            type="button"
+            data-testid="dictation-say"
+            data-index={i}
+            onClick={() => onRead(i)}
+            aria-label={`${i + 1}번 읽어주기`}
+            className={`min-h-touch flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-2 transition-transform active:scale-95 print:min-h-0 print:bg-transparent print:px-0 print:py-0 ${
+              at === i ? 'bg-glow-300' : 'bg-glow-50'
+            }`}
+          >
+            <span className="text-xl leading-none print:hidden">🔊</span>
+            <span
+              className={`text-lg font-bold leading-none print:text-slate-400 ${
+                at === i ? 'text-slate-700' : 'text-glow-700'
+              }`}
+            >
+              {i + 1}
+            </span>
+          </button>
 
           {ruled ? (
             // 문장 — 줄 위에 쓴다.

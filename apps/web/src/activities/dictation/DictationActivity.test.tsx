@@ -58,9 +58,9 @@ describe('DictationActivity', () => {
     renderActivity();
     start();
     expect(screen.queryByTestId('answer-sheet')).not.toBeInTheDocument();
-    // 쓸 자리는 있지만 그 안에 글자는 없다.
+    // 쓸 자리는 있지만 그 안에 글자는 없다. 번호와 스피커만 있다.
     for (const row of screen.getAllByTestId('dictation-row')) {
-      expect(row.textContent).toMatch(/^\d+$/);
+      expect(row.textContent ?? '').not.toMatch(/[가-힣]/);
     }
   });
 
@@ -158,13 +158,28 @@ describe('DictationActivity', () => {
     expect(Number(rate)).toBeLessThan(0.9);
   });
 
-  it('번호마다 스피커가 달려 있다', () => {
-    // 번호만 있으면 그것이 눌러서 듣는 것인 줄 아이가 모른다.
+  it('번호가 곧 스피커다 — 쓸 칸 바로 옆에 있다', () => {
+    // 듣는 칸을 따로 아래에 두면 아이가 쓰는 자리와 듣는 자리를 오가야 한다.
     renderActivity();
     start();
-    for (const button of screen.getAllByTestId('dictation-say')) {
-      expect(button.textContent).toContain('🔊');
+
+    const rows = screen.getAllByTestId('dictation-row');
+    const says = screen.getAllByTestId('dictation-say');
+    expect(says).toHaveLength(rows.length);
+
+    // 스피커 단추가 쓸 줄 안에 들어 있다.
+    for (let i = 0; i < rows.length; i += 1) {
+      expect(rows[i]!.contains(says[i]!)).toBe(true);
+      expect(says[i]!.textContent).toContain('🔊');
     }
+  });
+
+  it('듣는 칸을 따로 두지 않는다', () => {
+    renderActivity();
+    start();
+    expect(screen.queryByText(/번호를 누르면 읽어줘요/)).toBeInTheDocument();
+    // 같은 안내가 두 번 나오지 않는다.
+    expect(screen.getAllByText(/번호를 누르면 읽어줘요/)).toHaveLength(1);
   });
 
   it('스피커 단추에 몇 번인지 읽히는 이름이 붙어 있다', () => {
