@@ -23,6 +23,7 @@ import {
 import { decompose } from '@dailyglow/utils';
 import { SPELLING_ITEMS } from '@/activities/spelling/content';
 import { filledSentence } from '@/activities/spelling/generate';
+import { buildSentences, buildSpellingSentences } from './sentences';
 
 /**
  * 받아쓰기로 낼 수 있는 갈래.
@@ -110,10 +111,13 @@ export function isRuled(kind: DictationKind): boolean {
 /**
  * 맞춤법 받아쓰기에 낼 문장들.
  *
- * 맞춤법 탐험대의 빈칸 문장에 **정답을 넣어 완성한 것**을 받아쓰게 한다.
- * 보기를 고르는 것이 아니라 통째로 쓰는 것이라, 아는 사람만 쓸 수 있다.
+ * 두 곳에서 모은다.
+ *   - **맞춤법 탐험대**의 빈칸 문장에 정답을 넣어 완성한 것 (손으로 다듬은 자료)
+ *   - **조립해서 만든 문장** (`sentences.ts`) — 마르지 않게
+ *
+ * 라윤이는 받아쓰기를 계속해야 하므로 미리 써 둔 것만으로는 금방 다 돈다.
  */
-function spellingSentences(): SheetRow[] {
+function spellingSentences(rand: () => number): SheetRow[] {
   const out: SheetRow[] = [];
   for (const item of SPELLING_ITEMS) {
     const answer = item.options.find((o) => o.correct);
@@ -122,6 +126,9 @@ function spellingSentences(): SheetRow[] {
       const text = filledSentence(template, answer.text);
       out.push({ text, sound: text });
     }
+  }
+  for (const text of buildSpellingSentences(60, rand)) {
+    out.push({ text, sound: text });
   }
   return out;
 }
@@ -240,7 +247,7 @@ export function makeDictation(
   stage: number,
   rand: () => number = Math.random,
 ): SheetRow[] {
-  const source = kind === 'spelling' ? spellingSentences() : sourceFor(kind, stage);
+  const source = sourceOf(kind, stage, rand);
   const count = Math.min(countFor(kind), source.length);
 
   // 글자 한 자짜리만 소리가 겹칠 수 있다. 낱말·문장은 앞뒤 말이 있어 갈라 들린다.
@@ -250,6 +257,26 @@ export function makeDictation(
   // 헷갈리지 않는 것만 모으다 모자라면 있는 만큼만 낸다 — 억지로 채우면
   // 헷갈리는 짝을 도로 넣는 셈이다.
   return picked;
+}
+
+/**
+ * 이 갈래로 낼 수 있는 것들.
+ *
+ * 문장은 **미리 써 둔 것과 조립한 것을 함께** 쓴다. 문장 읽기용 자료가
+ * 서른 개뿐이라 그것만으로는 금방 다 돈다 — 라윤이는 받아쓰기를 계속해야 한다.
+ */
+function sourceOf(kind: DictationKind, stage: number, rand: () => number): SheetRow[] {
+  if (kind === 'spelling') return spellingSentences(rand);
+  if (kind !== 'sentence') return sourceFor(kind, stage);
+
+  const out = [...sourceFor('sentence', stage)];
+  const seen = new Set(out.map((r) => r.text));
+  for (const text of buildSentences(stage, 80, rand)) {
+    if (seen.has(text)) continue;
+    seen.add(text);
+    out.push({ text, sound: text });
+  }
+  return out;
 }
 
 /** 쓰기 연습지와 같은 갈래 이름을 쓴다 — 두 곳이 어긋나지 않게. */
