@@ -199,4 +199,42 @@ describe('soundsMushy', () => {
       }
     }
   });
+
+  it('어색한 문장은 받아쓰기에 내지 않는다', () => {
+    // 맞춤법 탐험대 문장은 빈칸을 고르는 문제로 쓰려고 쓴 것이다. 받아쓰기로
+    // 쓰면 그 어색함이 드러난다. 영숙님이 읽고 짚어 준 것들을 뺐다.
+    const 뺀것 = [
+      '저는 커서 상상력을 계발하고 싶어요.',
+      '일찍이부터 서둘러 준비했어요.',
+      '저는 오늘 일찍이 일어났어요.',
+      '짝꿍이랑 새로 사귀었어요.',
+      '날씨가 웬만하면 좋으면 소풍을 가요.',
+      '이게 웬 일이니?',
+    ];
+    for (let i = 0; i < 50; i += 1) {
+      for (const row of makeDictation('spelling', 1)) {
+        expect(뺀것).not.toContain(row.text);
+      }
+    }
+  });
+
+  it('같은 문장이 두 번 나오지 않는다', () => {
+    // '웬' 과 '웬일' 이 같은 문장을 쓰고 있어 띄어쓰기만 다른 짝이 나왔다.
+    for (let i = 0; i < 100; i += 1) {
+      const rows = makeDictation('spelling', 1);
+      expect(new Set(rows.map((r) => r.text)).size).toBe(rows.length);
+    }
+  });
+
+  it('맞춤법 받아쓰기에는 정답만 나온다', () => {
+    // 틀린 쪽을 받아쓰게 하면 아이가 틀린 표기를 익힌다.
+    const 틀린표기 = ['웬지', '일찍히', '사겼', '어쨋든', '왠일', '몇일'];
+    for (let i = 0; i < 100; i += 1) {
+      for (const row of makeDictation('spelling', 1)) {
+        for (const bad of 틀린표기) {
+          expect(row.text).not.toContain(bad);
+        }
+      }
+    }
+  });
 });

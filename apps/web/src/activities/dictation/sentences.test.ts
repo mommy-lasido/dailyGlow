@@ -76,8 +76,19 @@ describe('문장 조립', () => {
 
   it('맞춤법 문장에는 걸리는 자리가 들어 있다', () => {
     const list = buildSpellingSentences(200, seeded(9));
-    // 맞춤법이 걸리는 자리들 — 받침·띄어쓰기·소리가 같은 말.
-    const 자리 = ['안 ', '않', '되었', '됐', '바라', '할 수', '갈 수', '지 ', '께서', '것', '며칠', '맑', '따뜻', '시원'];
+    // 맞춤법이 걸리는 자리들 — 2022 개정 교육과정 3~4학년군 기준을 따른다.
+    //   [4국04-04] 높임 표현 · 지시·접속 표현
+    //   (신설) 단어와 문장의 정확한 표기와 사용
+    const 자리 = [
+      '안 ', '않', '되었', '됐', '돼', '바라',
+      '할 수', '갈 수', '지 ', '것', '명 ', '그루', '마리',
+      '께', '께서', '드렸', '여쭈', '말씀',
+      '그래서', '그러나', '그런데',
+      '며칠', '맑', '따뜻', '흐려', '시원', '불어',
+      '같이', '함께', '굳이', '깊이', '많이', '빨리', '천천히',
+      '깨뜨', '밟', '넘겼',
+      '크고', '먹고', '덥고',
+    ];
     for (const sentence of list) {
       expect(자리.some((p) => sentence.includes(p))).toBe(true);
     }
@@ -116,7 +127,11 @@ describe('문장 조립', () => {
     ];
     expect(all.length).toBeGreaterThan(200);
 
-    for (const sentence of all) {
+    for (const whole of all) {
+      // 접속 표현 문제는 두 문장이다 — "열심히 했어요. 그러나 아쉬웠어요".
+      // 마침표로 갈라 각각을 따진다.
+      const 조각들 = whole.split('. ').map((t) => t.trim()).filter(Boolean);
+      for (const sentence of 조각들) {
       for (const why of WHY) {
         expect(sentence.startsWith(why)).toBe(false);
       }
@@ -130,7 +145,42 @@ describe('문장 조립', () => {
         // 서술어 하나만 남아야 한다. "잠이 들어요" 는 한 덩어리로 본다.
         expect(tail === CHUNK || words.length - at - 1 <= 1).toBe(true);
       }
-      expect(sentence).not.toContain('  ');
+      }
+      expect(whole).not.toContain('  ');
+    }
+  });
+
+  it('교육과정이 다루라고 한 자리가 들어 있다', () => {
+    // 교과서를 베끼지 않고 **교과서와 같은 것을 가르친다.**
+    // 2022 개정 교육과정 3~4학년군 성취기준에서 가져왔다.
+    const all = buildSpellingSentences(600, seeded(31)).join('\n');
+
+    // [4국04-04] 높임 표현 — 께서 · 드리다 · 여쭙다
+    expect(all).toContain('께서');
+    expect(all).toContain('드렸어요');
+    expect(all).toContain('여쭈어보았어요');
+
+    // [4국04-04] 지시·접속 표현
+    expect(all).toContain('그래서');
+    expect(all).toContain('그러나');
+
+    // 띄어쓰기 — 의존명사와 세는 말
+    expect(all).toContain('할 수');
+    expect(all).toContain('한 그루');
+
+    // 소리 나는 대로 쓰지 않는 것
+    expect(all).toContain('같이');
+    expect(all).toContain('굳이');
+  });
+
+  it('앞뒤가 엇갈리지 않는다', () => {
+    // "언니는 밥을 많이 먹고 동생은 키가 작아요" 같은 말이 나오면 안 된다.
+    const all = buildSpellingSentences(600, seeded(37));
+    for (const sentence of all) {
+      expect(sentence).not.toContain('많이 먹고 동생은 키가');
+      expect(sentence).not.toContain('키가 크고 나는 조금');
+      // "~해서 그래서" 겹말
+      expect(/서 그래서/.test(sentence)).toBe(false);
     }
   });
 });

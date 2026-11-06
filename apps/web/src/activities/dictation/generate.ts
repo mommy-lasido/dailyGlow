@@ -109,6 +109,31 @@ export function isRuled(kind: DictationKind): boolean {
 }
 
 /**
+ * 맞춤법 탐험대에서 가져오면 **안 되는** 문장.
+ *
+ * 영숙님이 예문을 읽고 짚었다 — "이건 좀 어색해서 수정하거나 삭제하면 좋겠어."
+ *
+ * 맞춤법 탐험대의 문장은 **빈칸을 고르는** 문제로 쓰려고 쓴 것이다. 보기 둘을
+ * 견주는 자리라 문장 자체는 조금 어색해도 괜찮았는데, 받아쓰기로 쓰면 그
+ * 어색함이 그대로 드러난다. 받아쓰기는 들은 것을 통째로 적는 일이라 문장이
+ * 자연스러워야 한다.
+ *
+ * 빼는 까닭은 세 가지다.
+ *   - **말이 어그러진 것** — "날씨가 웬만하면 좋으면 소풍을 가요"
+ *   - **아이가 쓸 말이 아닌 것** — "저는 커서 상상력을 계발하고 싶어요"
+ *   - **같은 문장이 두 번 나오는 것** — '웬' 과 '웬일' 이 같은 문장을 쓴다
+ */
+const SKIP_IN_DICTATION = [
+  '저는 커서 상상력을 계발하고 싶어요.',
+  '일찍이부터 서둘러 준비했어요.',
+  '저는 오늘 일찍이 일어났어요.',
+  '짝꿍이랑 새로 사귀었어요.',
+  '날씨가 웬만하면 좋으면 소풍을 가요.',
+  // '웬' 을 가르치는 문장. '웬일' 쪽에 같은 문장이 있어 겹친다.
+  '이게 웬 일이니?',
+];
+
+/**
  * 맞춤법 받아쓰기에 낼 문장들.
  *
  * 두 곳에서 모은다.
@@ -116,18 +141,29 @@ export function isRuled(kind: DictationKind): boolean {
  *   - **조립해서 만든 문장** (`sentences.ts`) — 마르지 않게
  *
  * 라윤이는 받아쓰기를 계속해야 하므로 미리 써 둔 것만으로는 금방 다 돈다.
+ *
+ * **정답만 쓴다.** 보기 중 틀린 쪽을 받아쓰게 하면 아이가 틀린 표기를 익힌다.
  */
 function spellingSentences(rand: () => number): SheetRow[] {
   const out: SheetRow[] = [];
+  const seen = new Set<string>();
+
   for (const item of SPELLING_ITEMS) {
     const answer = item.options.find((o) => o.correct);
     if (!answer) continue;
     for (const template of item.templates) {
       const text = filledSentence(template, answer.text);
+      if (SKIP_IN_DICTATION.includes(text)) continue;
+      // 같은 문장이 두 번 들어가지 않게.
+      if (seen.has(text)) continue;
+      seen.add(text);
       out.push({ text, sound: text });
     }
   }
+
   for (const text of buildSpellingSentences(60, rand)) {
+    if (seen.has(text)) continue;
+    seen.add(text);
     out.push({ text, sound: text });
   }
   return out;
