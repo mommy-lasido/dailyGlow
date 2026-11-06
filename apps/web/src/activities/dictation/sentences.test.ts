@@ -95,4 +95,42 @@ describe('문장 조립', () => {
       expect(/[요다까]$|\?$/.test(sentence)).toBe(true);
     }
   });
+
+  it('어순이 어긋나지 않는다', () => {
+    // 영숙님이 어순을 검토해 달라고 해서 자동으로 검사한다.
+    //   - 까닭(목이 말라서)은 맨 앞에 올 수 없다 — 누가 그런지 흐려진다
+    //   - 어떻게(조용히)는 맨 앞에 올 수 없다 — 주어를 꾸미는 것처럼 읽힌다
+    //   - 어떻게는 서술어 바로 앞이어야 한다 — "훨훨 하늘로 날아가요" 는 틀렸다
+    const HOW = [
+      '훨훨', '조용히', '쿨쿨', '맛있게', '꿀꺽꿀꺽', '헤엄쳐', '신나게', '열심히',
+      '또박또박', '펑펑', '주룩주룩', '밝게', '반짝반짝', '쑥쑥', '활짝', '걸어서',
+      '뛰어서', '천천히', '높이', '오물오물', '다정하게', '아주', '무척',
+    ];
+    const WHY = ['목이 말라서', '배가 고파서', '졸려서', '몸이 아파서'];
+    /** 갈라서는 안 되는 덩어리 — 이 뒤에 오는 것은 서술어 하나로 센다. */
+    const CHUNK = '잠이 들어요';
+
+    const all = [
+      ...buildSentences(35, 1200, seeded(21)),
+      ...buildSpellingSentences(400, seeded(23)),
+    ];
+    expect(all.length).toBeGreaterThan(200);
+
+    for (const sentence of all) {
+      for (const why of WHY) {
+        expect(sentence.startsWith(why)).toBe(false);
+      }
+      const words = sentence.split(' ');
+      for (const how of HOW) {
+        expect(sentence.startsWith(`${how} `)).toBe(false);
+
+        const at = words.indexOf(how);
+        if (at === -1) continue;
+        const tail = words.slice(at + 1).join(' ');
+        // 서술어 하나만 남아야 한다. "잠이 들어요" 는 한 덩어리로 본다.
+        expect(tail === CHUNK || words.length - at - 1 <= 1).toBe(true);
+      }
+      expect(sentence).not.toContain('  ');
+    }
+  });
 });
