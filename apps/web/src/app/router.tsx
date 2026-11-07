@@ -15,6 +15,7 @@ import { SpellPage } from '@/pages/SpellPage';
 import { PhonicsPage } from '@/pages/PhonicsPage';
 import { WordProblemPage } from '@/pages/WordProblemPage';
 import { DictationPage } from '@/pages/DictationPage';
+import { PairPage } from '@/pages/PairPage';
 
 export const router = createBrowserRouter([
   {
@@ -54,6 +55,8 @@ export const router = createBrowserRouter([
               { path: 'word-problem', element: <WordProblemPage /> },
               // 받아쓰기. 앱이 읽어 주고 아이는 인쇄한 종이에 쓴다.
               { path: 'dictation', element: <DictationPage /> },
+              // 5·10 짝 찾기. 받아올림의 뿌리라 두 아이가 같이 한다.
+              { path: 'pair', element: <PairPage /> },
             ],
           },
         ],

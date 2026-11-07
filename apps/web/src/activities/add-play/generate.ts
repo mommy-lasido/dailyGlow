@@ -20,7 +20,7 @@
  */
 
 /** 단계 — 숫자가 곧 차례다. */
-export type AddSetting = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type AddSetting = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 /** 문제의 생김새. 화면이 무엇을 그릴지 정한다. */
 export type AddShape =
@@ -64,13 +64,30 @@ export const ADD_SETTINGS: readonly AddLevel[] = [
   { setting: 1, name: '하나 더하기', icon: '⭐', art: 'add-1', desc: '1을 더해요' },
   { setting: 2, name: '둘 더하기', icon: '🍎', art: 'add-2', desc: '2를 더해요' },
   { setting: 3, name: '셋 더하기', icon: '🎈', art: 'add-3', desc: '3을 더해요' },
-  { setting: 4, name: '10 가르기', icon: '🔟', art: 'add-mix', desc: '10은 7과 몇일까요?' },
-  { setting: 5, name: '같은 수 더하기', icon: '👯', art: 'add-2', desc: '6 + 6 처럼 같은 수끼리' },
-  { setting: 6, name: '같은 수 옆', icon: '🧸', art: 'add-3', desc: '6 + 7 은 6 + 6 보다 하나 더' },
-  { setting: 7, name: '10까지 더하기', icon: '🍊', art: 'add-1', desc: '다 더해도 10을 넘지 않아요' },
-  { setting: 8, name: '10 만들어 넘기기', icon: '🌉', art: 'add-mix', desc: '8 + 5 는 8 + 2 + 3' },
-  { setting: 9, name: '20까지 더하기', icon: '🚀', art: 'add-3', desc: '10을 넘어가요' },
-  { setting: 10, name: '빈칸 채우기', icon: '🔍', art: 'add-mix', desc: '7 + □ = 10' },
+  // 영숙님이 알려주었다 — "시윤이는 지금 가르기에서 10까지는 안 됨."
+  // 그래서 작은 수부터 간다. 5를 가를 줄 알아야 10을 가를 수 있다.
+  { setting: 4, name: '5까지 가르기', icon: '✋', art: 'add-1', desc: '5는 2와 몇일까요?' },
+  { setting: 5, name: '10 가르기', icon: '🔟', art: 'add-mix', desc: '10은 7과 몇일까요?' },
+  { setting: 6, name: '같은 수 더하기', icon: '👯', art: 'add-2', desc: '6 + 6 처럼 같은 수끼리' },
+  { setting: 7, name: '같은 수 옆', icon: '🧸', art: 'add-3', desc: '6 + 7 은 6 + 6 보다 하나 더' },
+  { setting: 8, name: '10까지 더하기', icon: '🍊', art: 'add-1', desc: '다 더해도 10을 넘지 않아요' },
+  { setting: 9, name: '10 만들어 넘기기', icon: '🌉', art: 'add-mix', desc: '8 + 5 는 8 + 2 + 3' },
+  { setting: 10, name: '20까지 더하기', icon: '🚀', art: 'add-3', desc: '10을 넘어가요' },
+  { setting: 11, name: '빈칸 채우기', icon: '🔍', art: 'add-mix', desc: '7 + □ = 10' },
+  /**
+   * **5·10 짝 찾기 — 라윤이 자리.**
+   *
+   * 영숙님이 짚었다 — "이건 라윤이도 5, 10 짝 찾기 해서 계속 연습을 시켜야
+   * 할 것 같아."
+   *
+   * 맞는 말이다. 받아올림·받아내림은 5와 10의 짝이 **생각하지 않고 나와야**
+   * 빨라진다. 7을 보면 3이 바로 떠올라야 8+5 를 멈칫하지 않고 푼다.
+   *
+   * 앞의 가르기 단계와 무엇이 다른가 — **이미 아는 아이가 빠르게 되뇌는
+   * 자리**다. 그래서 십틀을 보여주지 않고(세기 시작하면 느려진다) 5와 10을
+   * 섞어 낸다.
+   */
+  { setting: 12, name: '5·10 짝 찾기', icon: '⚡', art: 'add-mix', desc: '7과 짝은? 빠르게 10 만들기' },
 ] as const;
 
 /** 단계마다 세는 그림. 단계가 올라가면 그림 없이 숫자로만 푼다. */
@@ -79,12 +96,14 @@ const ICONS: Record<AddSetting, string> = {
   2: '🍎',
   3: '🎈',
   4: '🔵',
-  5: '🟡',
-  6: '🟢',
-  7: '🍊',
-  8: '🔵',
-  9: '🚀',
-  10: '🔍',
+  5: '🔵',
+  6: '🟡',
+  7: '🟢',
+  8: '🍊',
+  9: '🔵',
+  10: '🚀',
+  11: '🔍',
+  12: '⚡',
 };
 
 /**
@@ -95,12 +114,30 @@ const ICONS: Record<AddSetting, string> = {
  * 단계에서는 그림 대신 **십틀**을 보여준다.
  */
 export function showsIcons(setting: AddSetting): boolean {
-  return setting <= 3 || setting === 7;
+  return setting <= 3 || setting === 8;
 }
 
-/** 10을 넘나드는 단계에서 십틀을 보여준다. */
+/**
+ * 가르기와 10을 넘나드는 단계에서 십틀을 보여준다.
+ *
+ * **짝 찾기(12단계)에는 십틀을 쓰지 않는다.** 그 단계는 이미 아는 아이가
+ * 빠르게 되뇌는 자리라, 그림을 세기 시작하면 오히려 느려진다.
+ */
 export function usesTenFrame(setting: AddSetting): boolean {
-  return setting === 4 || setting === 8 || setting === 9;
+  return setting === 4 || setting === 5 || setting === 9 || setting === 10;
+}
+
+/**
+ * 가르기 단계에서 전체가 얼마인가.
+ *
+ * 5까지 가르기는 **5가 아니라 3·4·5를 두루 가른다.** 5만 반복하면 아이가
+ * 답을 외워 버리고, 가르기가 무엇인지는 모른 채 넘어간다.
+ */
+export function splitTotalOf(setting: AddSetting, rand: () => number): number {
+  if (setting === 4) return 3 + Math.floor(rand() * 3); // 3 · 4 · 5
+  // 짝 찾기는 5와 10을 섞는다 — 둘 다 받아올림에 쓰인다.
+  if (setting === 12) return rand() < 0.4 ? 5 : 10;
+  return 10;
 }
 
 function shuffle<T>(arr: T[], rand: () => number): T[] {
@@ -152,61 +189,73 @@ export function makeAddProblem(
     return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 10, rand) };
   }
 
-  // ④ 10 가르기 — "10은 7과 몇일까요?"
+  // ④ ⑤ 가르기 — "5는 2와 몇일까요?" / "10은 7과 몇일까요?"
   //
-  // 받아올림의 뿌리다. 10을 몇과 몇으로 가를 수 있는지 몸에 익어야 8+5 를
-  // 8+2+3 으로 쪼갤 수 있다. 기탄의 "10의 보수", IXL 의 number bonds 자리다.
-  if (setting === 4) {
-    const a = between(1, 9, rand);
-    const answer = 10 - a;
-    return { a: 10, b: a, answer, shape: 'split', icon, tenFrame, choices: choicesFor(answer, 10, rand) };
+  // 받아올림의 뿌리다. 수를 몇과 몇으로 가를 수 있어야 8+5 를 8+2+3 으로
+  // 쪼갤 수 있다. 기탄의 "10의 보수", IXL 의 number bonds 자리다.
+  //
+  // **작은 수부터 간다.** 영숙님이 알려주었다 — 시윤이는 아직 10을 못 가른다.
+  // 5를 가를 줄 알아야 10을 가를 수 있다.
+  if (setting === 4 || setting === 5 || setting === 12) {
+    const total = splitTotalOf(setting, rand);
+    const a = between(1, total - 1, rand);
+    const answer = total - a;
+    return {
+      a: total,
+      b: a,
+      answer,
+      shape: 'split',
+      icon,
+      tenFrame,
+      choices: choicesFor(answer, total, rand),
+    };
   }
 
-  // ⑤ 같은 수 더하기 (더블) — 6+6, 8+8
+  // ⑥ 같은 수 더하기 (더블) — 6+6, 8+8
   //
   // 더블은 외워 두는 것이다. 외워 두면 그 옆(6+7)이 공짜로 따라온다.
-  if (setting === 5) {
+  if (setting === 6) {
     const a = between(2, 9, rand);
     const answer = a + a;
     return { a, b: a, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
   }
 
-  // ⑥ 같은 수 옆 (더블 ±1) — 6+7 은 6+6 보다 하나 더
-  if (setting === 6) {
+  // ⑦ 같은 수 옆 (더블 ±1) — 6+7 은 6+6 보다 하나 더
+  if (setting === 7) {
     const a = between(2, 8, rand);
     const b = a + 1;
     const answer = a + b;
     return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
   }
 
-  // ⑦ 10까지 더하기 — 다 더해도 10을 넘지 않는다. 여기까지가 세어서 풀 수 있는 자리다.
-  if (setting === 7) {
+  // ⑧ 10까지 더하기 — 다 더해도 10을 넘지 않는다. 여기까지가 세어서 풀 수 있는 자리다.
+  if (setting === 8) {
     const a = between(1, 8, rand);
     const b = between(1, 9 - a, rand);
     const answer = a + b;
     return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 10, rand) };
   }
 
-  // ⑧ 10 만들어 넘기기 — 8+5 = 8+2+3
+  // ⑨ 10 만들어 넘기기 — 8+5 = 8+2+3
   //
   // **받아올림의 전부가 여기 있다.** 첫 수를 7~9 로 두어 10 을 만들려면 반드시
   // 둘째 수를 쪼개야 하게 만든다. 십틀을 함께 보여주면 왜 10+3 이 되는지 보인다.
-  if (setting === 8) {
+  if (setting === 9) {
     const a = between(7, 9, rand);
     const b = between(11 - a, 9, rand); // 합이 반드시 10을 넘는다
     const answer = a + b;
     return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
   }
 
-  // ⑨ 20까지 더하기 — 10을 넘는 여러 가지
-  if (setting === 9) {
+  // ⑩ 20까지 더하기 — 10을 넘는 여러 가지
+  if (setting === 10) {
     const a = between(4, 9, rand);
     const b = between(Math.max(2, 11 - a), 9, rand);
     const answer = a + b;
     return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
   }
 
-  // ⑩ 빈칸 채우기 — 7 + □ = 10
+  // ⑪ 빈칸 채우기 — 7 + □ = 10
   //
   // 교육과정 [2수01-09] 의 자리다. 식을 거꾸로 읽어야 풀리므로 덧셈과 뺄셈이
   // 같은 일이라는 것을 알아야 한다.
@@ -249,9 +298,9 @@ export const PROBLEM_COUNT = 5;
 /**
  * 한 판 분량.
  *
- * **더하기와 빼기를 섞어 낸다.** 4단계부터는 셋 중 하나꼴로 빼기가 나온다.
- * 1~3 단계는 아직 더하기만 한다 — 더하기 자체가 익지 않았는데 빼기를 섞으면
- * 두 가지를 한꺼번에 배우게 된다.
+ * **더하기와 빼기를 섞어 낸다.** 5단계부터는 셋 중 하나꼴로 빼기가 나온다.
+ * 1~4 단계는 아직 더하기와 가르기만 한다 — 더하기 자체가 익지 않았는데 빼기를
+ * 섞으면 두 가지를 한꺼번에 배우게 된다.
  */
 export function makeAddSet(
   setting: AddSetting,
@@ -261,7 +310,7 @@ export function makeAddSet(
   const out: AddProblem[] = [];
   for (let i = 0; i < count; i += 1) {
     const made = makeAddProblem(setting, rand);
-    const withSub = setting >= 4 && rand() < 0.34 ? toSubtraction(made, rand) : made;
+    const withSub = setting >= 5 && rand() < 0.34 ? toSubtraction(made, rand) : made;
     out.push(withSub);
   }
   return out;
@@ -269,7 +318,8 @@ export function makeAddSet(
 
 /** 화면에 쓸 식. "3 + 2 = ?" / "10은 7과 ?" / "7 + ? = 10" */
 export function equationOf(p: AddProblem): string {
-  if (p.shape === 'split') return `10은 ${p.b}과 ?`;
+  // 가르기는 전체가 10이 아닐 수도 있다 — 5까지 가르기에서는 3·4·5 가 온다.
+  if (p.shape === 'split') return `${p.a}은 ${p.b}과 ?`;
   if (p.shape === 'missing') return `${p.a} + ? = ${p.b}`;
   if (p.shape === 'sub') return `${p.a} - ${p.b} = ?`;
   return `${p.a} + ${p.b} = ?`;
@@ -281,8 +331,8 @@ export function equationOf(p: AddProblem): string {
 export function addHint(p: AddProblem): string {
   if (p.shape === 'split') {
     // 숫자를 적지 않는다. "10은 5와 5" 처럼 둘이 같은 자리에서는 가리키는
-    // 수가 곧 답이 되어 버린다. 십틀을 보라고만 짚어 준다.
-    return '십틀에 찬 칸을 세어 보세요. 열 칸을 다 채우려면 몇 칸이 더 있어야 할까요?';
+    // 수가 곧 답이 되어 버린다. 칸을 보라고만 짚어 준다.
+    return '채워진 칸을 세어 보세요. 다 채우려면 몇 칸이 더 있어야 할까요?';
   }
   if (p.shape === 'missing') {
     return `${p.a}에서 ${p.b}까지 가려면 얼마나 더 가야 할까요? 하나씩 세어 보세요.`;

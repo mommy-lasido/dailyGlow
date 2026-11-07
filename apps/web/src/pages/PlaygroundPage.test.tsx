@@ -128,9 +128,11 @@ describe('PlaygroundPage', () => {
     catalog.response = { data: [lessonRow({ config: { hint: '3 + 2 = ?' } })], error: null };
     const { container } = renderPlayground('math');
     expect(await screen.findByText('3 + 2 = ?')).toBeInTheDocument();
-    // 문장제 카드는 창고를 거치지 않고 늘 붙어 있으므로 셈에서 뺀다.
+    // 짝 찾기·문장제 카드는 창고를 거치지 않고 늘 붙어 있으므로 셈에서 뺀다.
     expect(
-      container.querySelectorAll('a:not([data-testid="word-problem-card"]) p'),
+      container.querySelectorAll(
+        'a:not([data-testid="word-problem-card"]):not([data-testid="pair-card"]) p',
+      ),
     ).toHaveLength(1);
   });
 
@@ -139,7 +141,9 @@ describe('PlaygroundPage', () => {
     const { container } = renderPlayground('math');
     expect(await screen.findByText('덧셈 놀이')).toBeInTheDocument();
     expect(
-      container.querySelectorAll('a:not([data-testid="word-problem-card"]) p'),
+      container.querySelectorAll(
+        'a:not([data-testid="word-problem-card"]):not([data-testid="pair-card"]) p',
+      ),
     ).toHaveLength(0);
   });
 

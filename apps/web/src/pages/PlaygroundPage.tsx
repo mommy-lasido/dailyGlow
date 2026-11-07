@@ -110,6 +110,7 @@ export function PlaygroundPage() {
         </>
       ) : null}
       {place.key === 'hangul' ? <DictationCard isPreReader={isPreReader} /> : null}
+      {place.key === 'math' ? <PairCard isPreReader={isPreReader} /> : null}
       {place.key === 'math' ? <WordProblemCard grade={profile?.grade ?? null} /> : null}
       {place.key === 'science' ? (
         <ScienceCard isPreReader={isPreReader} done={scienceDone} />
@@ -158,6 +159,32 @@ function DictationCard({ isPreReader }: { isPreReader: boolean }) {
           </h3>
           <p className={`text-slate-500 ${isPreReader ? 'text-lg' : 'text-sm'}`}>
             들으면서 종이에 써요
+          </p>
+        </div>
+      </Card>
+    </Link>
+  );
+}
+
+/**
+ * 짝 찾기 카드.
+ *
+ * **두 아이가 다 한다.** 받아올림·받아내림은 5와 10의 짝이 생각하지 않고
+ * 나와야 빨라지므로, 시윤이는 익히려고 라윤이는 빨라지려고 한다.
+ */
+function PairCard({ isPreReader }: { isPreReader: boolean }) {
+  return (
+    <Link to="/pair" data-testid="pair-card">
+      <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-glow-50 text-4xl">
+          🤝
+        </span>
+        <div className="min-w-0">
+          <h3 className={`font-bold text-glow-700 ${isPreReader ? 'text-3xl' : 'text-2xl'}`}>
+            짝 찾기
+          </h3>
+          <p className={`text-slate-500 ${isPreReader ? 'text-lg' : 'text-sm'}`}>
+            둘을 더해서 5와 10을 만들어요
           </p>
         </div>
       </Card>
