@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PairActivity } from './PairActivity';
@@ -122,21 +122,72 @@ describe('PairActivity', () => {
     expect(screen.queryByText(/10이 안 돼요/)).not.toBeInTheDocument();
   });
 
-  it('아직 못 읽는 아이에게는 숫자 아래 점을 찍어 준다', () => {
-    // 시윤이는 그림을 보면서 짝을 찾는다.
-    setChild('pre_reader');
+  it('그림은 평소에 숨어 있다', () => {
+    // 단계를 그림/숫자로 가르지 않는다. 아이가 스스로 꺼내 본다.
     renderActivity();
     start();
-    const card = cards()[0]!;
-    expect(card.textContent).toContain('●');
+    expect(screen.queryByTestId('card-picture')).not.toBeInTheDocument();
   });
 
-  it('읽는 아이에게는 숫자만 보여준다', () => {
-    // 라윤이는 외워서 찾는다. 점을 세기 시작하면 느려진다.
-    setChild('fluent');
+  it('꾹 누르면 그림이 뜬다', () => {
+    vi.useFakeTimers();
     renderActivity();
     start();
-    expect(cards()[0]!.textContent).not.toContain('●');
+
+    fireEvent.pointerDown(cards()[0]!);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByTestId('card-picture')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('손을 떼면 그림이 사라진다', () => {
+    // 들여다본 것이지 켜 둔 것이 아니다.
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+
+    const card = cards()[0]!;
+    fireEvent.pointerDown(card);
+    act(() => vi.advanceTimersByTime(400));
+    fireEvent.pointerUp(card);
+    expect(screen.queryByTestId('card-picture')).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('짧게 누르면 그림 없이 고르기만 한다', () => {
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+
+    const card = cards()[0]!;
+    fireEvent.pointerDown(card);
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.pointerUp(card);
+    expect(screen.queryByTestId('card-picture')).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('10 만들기는 십틀로 보여준다', () => {
+    // 7 카드의 빈칸 셋이 3 카드의 채운 칸 셋과 똑같이 생겼다.
+    vi.useFakeTimers();
+    renderActivity();
+    start(10);
+    fireEvent.pointerDown(cards()[0]!);
+    act(() => vi.advanceTimersByTime(400));
+    // 십틀은 칸 열 개다.
+    expect(screen.getByTestId('card-picture').children).toHaveLength(10);
+    vi.useRealTimers();
+  });
+
+  it('5 만들기는 주사위 눈으로 보여준다', () => {
+    // 다섯까지는 세지 않고 한눈에 들어오는 모양이 있다.
+    vi.useFakeTimers();
+    renderActivity();
+    start(5);
+    fireEvent.pointerDown(cards()[0]!);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByTestId('card-picture').textContent).toMatch(/[⚀⚁⚂⚃⚄]/);
+    vi.useRealTimers();
   });
 
   it('5 만들기도 할 수 있다', () => {

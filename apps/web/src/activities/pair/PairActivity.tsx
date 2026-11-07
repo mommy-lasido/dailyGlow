@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Card } from '@dailyglow/ui';
 import { spawnConfetti } from '@/lib/confetti';
 import { useProfile } from '@/stores/profile';
@@ -10,7 +10,7 @@ import {
   type PairCard,
   type PairTarget,
 } from './generate';
-import { numberOfDay, type QuizMode } from './quiz';
+import { numberOfDay, pairKeyOf, type QuizMode } from './quiz';
 import { QuizRound, type QuizAnswer } from './QuizRound';
 
 /**
@@ -52,6 +52,10 @@ export function PairActivity({ onFinish }: ActivityProps) {
   const [missed, setMissed] = useState<string[]>([]);
   /** 몇 번 틀렸는가. 점수에 들어간다. */
   const [misses, setMisses] = useState(0);
+  /** 지금 그림을 보고 있는 카드들 */
+  const [peeked, setPeeked] = useState<string[]>([]);
+  /** 꾹 누른 짝들 — 기록에 남는다. 어느 짝에서 아직 그림이 필요한지. */
+  const [peekedPairs, setPeekedPairs] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -63,6 +67,8 @@ export function PairActivity({ onFinish }: ActivityProps) {
     setGone([]);
     setMissed([]);
     setMisses(0);
+    setPeeked([]);
+    setPeekedPairs([]);
     setStartedAt(Date.now());
     setDone(false);
   }
@@ -75,7 +81,13 @@ export function PairActivity({ onFinish }: ActivityProps) {
       // 한 번에 맞힌 짝만 센다. 틀린 뒤 맞힌 것은 "결국 됐다" 는 뜻이다.
       correctCount: Math.max(0, PAIRS_PER_ROUND - wrongCount),
       durationSec: Math.max(1, Math.round((Date.now() - startedAt) / 1000)),
-      meta: { target, misses: wrongCount },
+      meta: {
+        target,
+        misses: wrongCount,
+        // **어느 짝에서 아직 그림을 보는가.** 느린 짝과 같은 자리에 쌓여
+        // 리포트에서 함께 보인다 — 안 누르기 시작하면 넘어간 것이다.
+        slow: [...new Set(peekedPairs)],
+      },
     });
   }
 
@@ -104,6 +116,34 @@ export function PairActivity({ onFinish }: ActivityProps) {
     });
     setGame(null);
     setTarget(null);
+  }
+
+  /**
+   * 꾹 누르면 그림이 뜬다.
+   *
+   * 짧게 누르면 고르기, **길게 누르면 그림**이다. 0.35초면 아이가 "꾹" 이라고
+   * 느끼면서도 답답하지 않다.
+   */
+  const holdTimer = useRef<number | null>(null);
+
+  function holdStart(card: PairCard) {
+    if (gone.includes(card.id)) return;
+    holdTimer.current = window.setTimeout(() => {
+      setPeeked((list) => (list.includes(card.id) ? list : [...list, card.id]));
+      if (target) {
+        const key = pairKeyOf(target, card.value);
+        setPeekedPairs((list) => [...list, key]);
+      }
+    }, 350);
+  }
+
+  function holdEnd() {
+    if (holdTimer.current) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    // 손을 떼면 그림이 사라진다 — 들여다본 것이지 켜 둔 것이 아니다.
+    setPeeked([]);
   }
 
   function tap(card: PairCard) {
@@ -296,6 +336,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
             const isGone = gone.includes(card.id);
             const isChosen = first?.id === card.id;
             const isMissed = missed.includes(card.id);
+            const showing = peeked.includes(card.id);
 
             return (
               <button
@@ -304,9 +345,14 @@ export function PairActivity({ onFinish }: ActivityProps) {
                 data-testid="pair-card"
                 data-value={card.value}
                 data-gone={isGone ? 'yes' : undefined}
+                data-peeked={showing ? 'yes' : undefined}
                 disabled={isGone}
                 onClick={() => tap(card)}
-                className={`min-h-touch flex flex-col items-center justify-center gap-1 rounded-2xl py-3 transition-all active:scale-95 ${
+                onPointerDown={() => holdStart(card)}
+                onPointerUp={holdEnd}
+                onPointerLeave={holdEnd}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`min-h-touch flex flex-col items-center justify-center gap-1 rounded-2xl py-2 transition-all active:scale-95 ${
                   isGone
                     ? 'bg-glow-50 opacity-25'
                     : isMissed
@@ -319,16 +365,25 @@ export function PairActivity({ onFinish }: ActivityProps) {
                 <span className="text-3xl font-bold leading-none text-slate-700">
                   {card.value}
                 </span>
-                {/* 아직 못 읽는 아이는 점을 세어서 찾는다. */}
-                {isPreReader ? (
-                  <span className="flex max-w-[3rem] flex-wrap justify-center gap-[2px] leading-none">
-                    {Array.from({ length: card.value }).map((_, i) => (
-                      <span key={i} className="text-[10px] text-glow-600">
-                        ●
-                      </span>
-                    ))}
-                  </span>
-                ) : null}
+
+                {/*
+                  **그림은 꾹 눌러야 나온다.**
+
+                  영숙님이 고른 방식이다 — 단계를 그림/숫자로 가르지 않고,
+                  **아이가 스스로 정하게** 한다. 자전거 보조 바퀴와 같다.
+                  시윤이는 거의 다 눌러 보다가 점점 덜 누르게 되고, 라윤이는
+                  아예 안 누른다.
+
+                  **몇 번 눌러 봤는지가 그대로 기록이 된다.** "3↔7 은 그림 없이
+                  바로 맞히고 6↔4 만 아직 그림을 본다" 를 볼 수 있다. 단계를
+                  올릴 때를 부모가 판단할 필요가 없다 — 안 누르기 시작하면
+                  넘어간 것이다.
+                */}
+                {showing ? (
+                  <CardPicture value={card.value} target={target!} />
+                ) : (
+                  <span className="text-[10px] leading-none text-glow-400">꾹</span>
+                )}
               </button>
             );
           })}
@@ -336,6 +391,10 @@ export function PairActivity({ onFinish }: ActivityProps) {
 
         <p className="min-h-[1.75rem] font-bold text-glow-600">
           {missed.length > 0 ? `${target}이 안 돼요. 다시 골라볼까요?` : ''}
+        </p>
+
+        <p className="text-sm text-slate-400">
+          잘 모르겠으면 카드를 <b>꾹</b> 눌러 보세요
         </p>
       </Card>
 
@@ -359,3 +418,48 @@ const GAMES: { key: PairGame; name: string; desc: string; icon: string }[] = [
   { key: 'blank', name: '빈칸 채우기', desc: '7 + □ = 10', icon: '🔍' },
   { key: 'daily', name: '오늘의 숫자', desc: '한 수만 파고들어요', icon: '🎯' },
 ];
+
+/**
+ * 카드에 숨어 있는 그림.
+ *
+ * **10 만들기는 십틀(ten frame)**이다. 7 카드의 빈칸 셋이 3 카드의 채운 칸
+ * 셋과 똑같이 생겼다 — 그것이 곧 "10의 친구" 다. 흩어진 점은 세어야 알지만
+ * 십틀은 보면 안다. 미국 유치원이 십틀을 쓰는 까닭이다.
+ *
+ * **5 만들기는 주사위 눈**이다. 다섯까지는 세지 않고 한눈에 들어오는 모양이
+ * 따로 있다.
+ */
+function CardPicture({ value, target }: { value: number; target: PairTarget }) {
+  if (target === 5) {
+    return (
+      <span
+        data-testid="card-picture"
+        className="flex h-8 w-8 items-center justify-center text-2xl leading-none"
+      >
+        {DICE[value] ?? '●'}
+      </span>
+    );
+  }
+
+  return (
+    <span data-testid="card-picture" className="grid grid-cols-5 gap-[1px]">
+      {Array.from({ length: 10 }).map((_, i) => (
+        <span
+          key={i}
+          className={`h-[7px] w-[7px] rounded-[2px] ${
+            i < value ? 'bg-glow-600' : 'border border-glow-300'
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** 주사위 눈 — 다섯까지는 모양으로 한눈에 안다. */
+const DICE: Record<number, string> = {
+  1: '⚀',
+  2: '⚁',
+  3: '⚂',
+  4: '⚃',
+  5: '⚄',
+};
