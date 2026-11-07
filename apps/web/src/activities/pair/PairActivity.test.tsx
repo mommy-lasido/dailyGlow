@@ -354,6 +354,16 @@ describe('PairActivity', () => {
     expect(screen.getByTestId('quiz-question').textContent).toContain('= 5');
   });
 
+  it('단계 칸에는 답을 적지 않는다', () => {
+    // 영숙님이 짚었다 — "=5, =10 같은 건 빼 주고 1+네모 이렇게만 남겨 줘.
+    // 어차피 5 만들기, 10 만들기라는 제목이 있으니까."
+    renderActivity();
+    choose('blank');
+    for (const chip of screen.getAllByTestId('blank-level')) {
+      expect(chip.textContent).not.toContain('=');
+    }
+  });
+
   it('5 단계는 그림틀을 처음부터 켜 둔다', () => {
     // 그 단계를 고르는 아이는 아직 그림이 필요하다.
     renderActivity();
@@ -466,28 +476,53 @@ describe('PairActivity', () => {
     expect(screen.getByTestId('pair-goal').textContent).toMatch(/\d+초 안에/);
   });
 
-  it('다 찾으면 걸린 시간과 ⭐ 가 나온다', () => {
+  it('다 찾으면 걸린 시간과 메달이 나온다', () => {
     vi.useFakeTimers();
     renderActivity();
     start();
     clearBoard();
 
     expect(screen.getByTestId('round-time')).toBeInTheDocument();
-    // 가짜 시계에서는 거의 0초라 제일 빠른 등급이 된다.
-    expect(screen.getByTestId('round-stars').getAttribute('data-stars')).toBe('3');
+    // 가짜 시계에서는 거의 0초라 금메달이 된다.
+    expect(screen.getByTestId('round-medal').getAttribute('data-medal')).toBe('gold');
     vi.useRealTimers();
   });
 
-  it('느리면 별이 없다', () => {
+  it('느리면 메달이 없다', () => {
     vi.useFakeTimers();
     renderActivity();
     start();
-    // 10 만들기에서 ⭐ 하나를 받는 금은 75초다.
+    // 10 만들기에서 동메달 금은 75초다.
     act(() => vi.advanceTimersByTime(200_000));
     clearBoard();
 
-    expect(screen.getByTestId('round-stars').getAttribute('data-stars')).toBe('0');
+    expect(screen.getByTestId('round-medal').getAttribute('data-medal')).toBe('none');
     vi.useRealTimers();
+  });
+
+  it('놀이하는 동안 지금 받을 메달이 시계에 보인다', () => {
+    // 30초를 넘기는 순간 🥇 가 🥈 로 바뀌는 것이 보여야 서두를 마음이 든다.
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+    expect(screen.getByTestId('pair-clock').getAttribute('data-medal')).toBe('gold');
+
+    act(() => vi.advanceTimersByTime(40_000));
+    expect(screen.getByTestId('pair-clock').getAttribute('data-medal')).toBe('silver');
+
+    act(() => vi.advanceTimersByTime(40_000));
+    expect(screen.getByTestId('pair-clock').getAttribute('data-medal')).toBe('none');
+    vi.useRealTimers();
+  });
+
+  it('고르는 화면에 금·은·동 시간 범위를 펼쳐 둔다', () => {
+    // 범위를 안 보여 주면 무엇을 겨누는지 모르고 하게 된다.
+    renderActivity();
+    choose('cards');
+    const rows = screen.getAllByTestId('medal-ranges')[0]!;
+    expect(rows.textContent).toContain('🥇');
+    expect(rows.textContent).toContain('🥈');
+    expect(rows.textContent).toContain('🥉');
   });
 
   it('첫 판은 최고 기록이 된다', () => {
@@ -556,8 +591,8 @@ describe('PairActivity', () => {
     expect(got).not.toBeNull();
     // 짝을 다 맞춘 뒤 끝난 화면이 뜨기까지 0.7초가 더 흐른다.
     expect(got!.meta!.seconds).toBe(41);
-    // 10 만들기에서 50초 안이면 ⭐⭐, 30초 안이면 ⭐⭐⭐.
-    expect(got!.meta!.stars).toBe(2);
+    // 10 만들기에서 50초 안이면 은메달, 30초 안이면 금메달.
+    expect(got!.meta!.medal).toBe('silver');
     vi.useRealTimers();
   });
 });

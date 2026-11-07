@@ -12,7 +12,17 @@ import {
 } from './generate';
 import { numberOfDay, pairKeyOf, type QuizMode } from './quiz';
 import { QuizRound, type QuizAnswer } from './QuizRound';
-import { bestOf, goalsFor, nextGoal, saveBest, starsFor, timeText } from './record';
+import {
+  bestOf,
+  goalsFor,
+  medalInfo,
+  medalOf,
+  medalRanges,
+  nextUp,
+  saveBest,
+  timeText,
+  type Medal,
+} from './record';
 import { FACES, NumberFrame, pickFace } from './NumberFrame';
 import type { BlankLevel } from './quiz';
 
@@ -142,10 +152,10 @@ export function PairActivity({ onFinish }: ActivityProps) {
     // **그림을 한 번이라도 봤으면 그림 판으로 센다.** 스위치를 켰든 한 장을
     // 꾹 눌렀든 같다 — 둘 다 세어서 찾은 것이다.
     const withPictures = showAll || peekedPairs.length > 0;
-    const stars = starsFor(sec, goal, withPictures);
+    const medal = medalOf(sec, goal, withPictures);
     const broke = saveBest(childId, goal, withPictures, sec);
 
-    setResult({ sec, stars, broke, withPictures });
+    setResult({ sec, medal, broke, withPictures });
     setDone(true);
     spawnConfetti();
     onFinish({
@@ -158,7 +168,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
         misses: wrongCount,
         // **빠르기.** 리포트에서 이 수가 줄어드는 것이 곧 손에 붙는 것이다.
         seconds: sec,
-        stars,
+        medal,
         pictures: withPictures,
         // **어느 짝에서 아직 그림을 보는가.** 느린 짝과 같은 자리에 쌓여
         // 리포트에서 함께 보인다 — 안 보기 시작하면 넘어간 것이다.
@@ -348,9 +358,10 @@ export function PairActivity({ onFinish }: ActivityProps) {
               <span className="block text-sm text-slate-400">
                 {n === 5 ? '2와 3, 1과 4' : '3과 7, 6과 4'}
               </span>
-              {/* **최고 기록을 고르는 자리에서 보여 준다.** 깰 것이 있다는
-                  것을 알고 들어가야 도전이 된다. */}
+              {/* **최고 기록과 메달 범위를 고르는 자리에서 보여 준다.** 깰
+                  것과 겨눌 것을 알고 들어가야 도전이 된다. */}
               <BestLine childId={childId} target={n} />
+              <MedalRanges target={n} />
             </span>
           </button>
         ))}
@@ -382,7 +393,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
             onClick={() => setBlankLevel(lv.key)}
             className="min-h-touch flex items-center gap-5 rounded-3xl bg-white p-5 text-left ring-1 ring-black/5 transition-transform active:scale-95"
           >
-            <span className="flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl bg-glow-100 text-xl font-bold text-glow-700">
+            <span className="flex h-16 w-20 shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-glow-100 text-xl font-bold text-glow-700">
               {lv.sample}
             </span>
             <span>
@@ -432,7 +443,8 @@ export function PairActivity({ onFinish }: ActivityProps) {
   // ── 끝 ───────────────────────────────────────────────
   if (done) {
     const goal = target ?? 10;
-    const toGo = result ? nextGoal(result.sec, goal, result.withPictures) : null;
+    const toGo = result ? nextUp(result.sec, goal, result.withPictures) : null;
+    const won = result?.medal ? medalInfo(result.medal) : null;
     return (
       <Card className="flex flex-col items-center gap-4 text-center">
         <span className="text-6xl">🎉</span>
@@ -446,8 +458,17 @@ export function PairActivity({ onFinish }: ActivityProps) {
           {timeText(result?.sec ?? 0)}
         </p>
 
-        <p data-testid="round-stars" data-stars={result?.stars ?? 0} className="text-4xl">
-          {result && result.stars > 0 ? '⭐'.repeat(result.stars) : '🐢'}
+        {/* **메달 하나로 보여 준다.** 영숙님이 정했다 — 별 개수는 세어야
+            알지만 메달은 한눈에 보인다. */}
+        <p
+          data-testid="round-medal"
+          data-medal={result?.medal ?? 'none'}
+          className="flex flex-col items-center gap-1"
+        >
+          <span className="text-6xl">{won ? won.icon : '🐢'}</span>
+          <span className="text-xl font-bold text-slate-600">
+            {won ? won.name : '메달은 다음에'}
+          </span>
         </p>
 
         {result?.broke ? (
@@ -463,8 +484,8 @@ export function PairActivity({ onFinish }: ActivityProps) {
 
         <p className="text-sm text-slate-400">
           {toGo
-            ? `다음엔 ${timeText(toGo)} 안에 해 볼까요?`
-            : '제일 빠른 등급이에요. 더 빠를 수가 없어요!'}
+            ? `${timeText(toGo.sec)} 안에 하면 ${medalInfo(toGo.medal).name}이에요`
+            : '제일 빠른 메달이에요. 더 빠를 수가 없어요!'}
           {misses > 0 ? ` · ${misses}번 다시 골랐어요` : ''}
         </p>
 
@@ -485,9 +506,16 @@ export function PairActivity({ onFinish }: ActivityProps) {
   }
 
   const left = (cards.length - gone.length) / 2;
-  // ⭐ 하나를 받는 금. 이 금을 넘으면 시계가 조용한 빛으로 바뀐다 — 멈추지는
-  // 않는다. 끝까지 하는 것이 먼저다.
-  const goalLine = goalsFor(target ?? 10, showAll || peekedPairs.length > 0)[0];
+  const withPictures = showAll || peekedPairs.length > 0;
+  /**
+   * **지금 멈추면 받을 메달.**
+   *
+   * 시계 옆에 붙여 두면 30초를 넘기는 순간 🥇 가 🥈 로 바뀌는 것이 보인다.
+   * 끝난 뒤에 알려 주는 것보다 훨씬 서두를 마음이 든다.
+   */
+  const onTrack = medalOf(elapsed, target ?? 10, withPictures);
+  /** 동메달 금. 이 금을 넘겨도 멈추지 않는다 — 끝까지 하는 것이 먼저다. */
+  const lastCall = goalsFor(target ?? 10, withPictures).bronze;
 
   // ── ② 짝 찾기 ────────────────────────────────────────
   return (
@@ -498,11 +526,12 @@ export function PairActivity({ onFinish }: ActivityProps) {
         {/* 흐르는 시계. 겨눌 금이 바로 옆에 붙어 있다. */}
         <p
           data-testid="pair-clock"
+          data-medal={onTrack ?? 'none'}
           className={`rounded-xl px-3 py-1 font-bold tabular-nums ${
-            elapsed > goalLine ? 'bg-slate-100 text-slate-400' : 'bg-glow-100 text-glow-700'
+            elapsed > lastCall ? 'bg-slate-100 text-slate-400' : 'bg-glow-100 text-glow-700'
           }`}
         >
-          ⏱ {elapsed}초
+          {onTrack ? medalInfo(onTrack).icon : '🐢'} {elapsed}초
         </p>
       </div>
 
@@ -589,7 +618,8 @@ export function PairActivity({ onFinish }: ActivityProps) {
         </p>
 
         <p data-testid="pair-goal" className="text-sm text-slate-400">
-          ⭐ {timeText(goalLine)} 안에 다 찾으면 별을 받아요
+          🥇 {timeText(goalsFor(target ?? 10, withPictures).gold)} 안에 다 찾으면
+          금메달이에요
         </p>
         <p className="text-sm text-slate-400">
           한 장만 보고 싶으면 그 카드를 <b>꾹</b> 눌러 보세요
@@ -616,16 +646,20 @@ export function PairActivity({ onFinish }: ActivityProps) {
  * 시작해서 시윤이가 들어가자마자 막혔다.
  */
 const BLANK_LEVELS: { key: BlankLevel; name: string; desc: string; sample: string }[] = [
-  { key: 'five', name: '5 만들기', desc: '다섯 칸 그림으로 세어 봐요', sample: '3 + □ = 5' },
-  { key: 'ten', name: '10 만들기', desc: '열 칸 그림으로 세어 봐요', sample: '7 + □ = 10' },
-  { key: 'big', name: '두 자리 수', desc: '십의 자리는 그대로예요', sample: '27 + □ = 30' },
+  // **답까지 적지 않는다.** 영숙님이 짚었다 — "=5, =10 같은 건 빼 주고 1+네모
+  // 이렇게만 남겨 줘. 어차피 5 만들기, 10 만들기라는 제목이 있으니까."
+  // 맞는 말이고, 긴 글이 두 줄로 접혀 보기에도 나빴다.
+  { key: 'five', name: '5 만들기', desc: '다섯 칸 그림으로 세어 봐요', sample: '3 + □' },
+  { key: 'ten', name: '10 만들기', desc: '열 칸 그림으로 세어 봐요', sample: '7 + □' },
+  { key: 'big', name: '두 자리 수', desc: '십의 자리는 그대로예요', sample: '27 + □' },
 ];
 
 /** 한 판의 성적. 끝난 화면에서 보여 준다. */
 interface RoundResult {
   /** 걸린 시간(초) */
   sec: number;
-  stars: 0 | 1 | 2 | 3;
+  /** 받은 메달. 못 받았으면 null. */
+  medal: Medal | null;
   /** 최고 기록을 깼는가 */
   broke: boolean;
   /** 그림을 보고 찾았는가. 기록을 따로 센다. */
@@ -646,6 +680,28 @@ function BestLine({ childId, target }: { childId: string; target: PairTarget }) 
   return (
     <span data-testid="pair-best" className="block text-sm font-bold text-glow-600">
       🏆 최고 기록 {num !== null ? timeText(num) : `${timeText(pic!)} (그림으로)`}
+    </span>
+  );
+}
+
+/**
+ * 메달 시간 범위 — 고르는 자리에 펼쳐 둔다.
+ *
+ * 영숙님이 정한 방식이다 — "시간 범위를 금, 은, 동으로 정해 두고 메달을
+ * 표시하는 건 어때?" 범위를 보여 주지 않으면 **무엇을 겨누는지 모르고** 하게
+ * 된다.
+ *
+ * 숫자만 본 판의 잣대를 보여 준다. 그림으로 보면 더 넉넉해지는데, 그것까지
+ * 늘어놓으면 고르는 화면이 복잡해진다.
+ */
+function MedalRanges({ target }: { target: PairTarget }) {
+  return (
+    <span data-testid="medal-ranges" className="mt-1 flex flex-wrap gap-x-3 text-sm">
+      {medalRanges(target, false).map((r) => (
+        <span key={r.medal} data-medal={r.medal} className="text-slate-400">
+          {r.icon} {r.text}
+        </span>
+      ))}
     </span>
   );
 }

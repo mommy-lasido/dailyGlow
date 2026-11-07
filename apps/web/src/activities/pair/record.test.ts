@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bestOf, goalsFor, nextGoal, saveBest, starsFor, timeText } from './record';
+import {
+  bestOf,
+  goalsFor,
+  medalOf,
+  medalRanges,
+  nextUp,
+  saveBest,
+  timeText,
+} from './record';
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -22,44 +30,62 @@ beforeEach(() => {
   });
 });
 
-describe('별 등급', () => {
-  it('빠를수록 별이 많다', () => {
-    expect(starsFor(20, 10, false)).toBe(3);
-    expect(starsFor(45, 10, false)).toBe(2);
-    expect(starsFor(70, 10, false)).toBe(1);
-    expect(starsFor(200, 10, false)).toBe(0);
+describe('메달', () => {
+  it('빠를수록 좋은 메달을 받는다', () => {
+    // 영숙님이 정했다 — "시간 범위를 금, 은, 동으로 정해 두고 메달을
+    // 표시하는 건 어때?"
+    expect(medalOf(20, 10, false)).toBe('gold');
+    expect(medalOf(45, 10, false)).toBe('silver');
+    expect(medalOf(70, 10, false)).toBe('bronze');
+    expect(medalOf(200, 10, false)).toBeNull();
   });
 
-  it('금 위에 딱 걸리면 그 등급을 준다', () => {
-    // 30초가 ⭐⭐⭐ 금이면 30초도 ⭐⭐⭐ 다. 1초 때문에 깎지 않는다.
-    expect(starsFor(30, 10, false)).toBe(3);
-    expect(starsFor(50, 10, false)).toBe(2);
-    expect(starsFor(75, 10, false)).toBe(1);
+  it('금 위에 딱 걸리면 그 메달을 준다', () => {
+    // 30초가 금메달 금이면 30초도 금메달이다. 1초 때문에 깎지 않는다.
+    expect(medalOf(30, 10, false)).toBe('gold');
+    expect(medalOf(50, 10, false)).toBe('silver');
+    expect(medalOf(75, 10, false)).toBe('bronze');
   });
 
   it('5 만들기는 금이 더 빠듯하다', () => {
     // 짝이 두 가지뿐이라 더 빨리 끝난다.
-    expect(goalsFor(5, false)[2]).toBeLessThan(goalsFor(10, false)[2]);
+    expect(goalsFor(5, false).gold).toBeLessThan(goalsFor(10, false).gold);
   });
 
   it('그림으로 보는 판은 금을 넉넉히 준다', () => {
-    // 그림을 세는 데 시간이 더 걸린다. 같은 잣대로 재면 시윤이는 별을
+    // 그림을 세는 데 시간이 더 걸린다. 같은 잣대로 재면 시윤이는 메달을
     // 하나도 못 받는다.
-    const [num] = goalsFor(10, false);
-    const [pic] = goalsFor(10, true);
-    expect(pic).toBeGreaterThan(num);
+    expect(goalsFor(10, true).gold).toBeGreaterThan(goalsFor(10, false).gold);
+    expect(medalOf(40, 10, true)).toBe('gold');
+    expect(medalOf(40, 10, false)).toBe('silver');
+  });
+
+  it('금이 좋은 메달일수록 빠듯하다', () => {
+    const g = goalsFor(10, false);
+    expect(g.gold).toBeLessThan(g.silver);
+    expect(g.silver).toBeLessThan(g.bronze);
   });
 });
 
-describe('다음에 겨눌 금', () => {
-  it('아직 못 받은 등급의 금을 알려 준다', () => {
-    expect(nextGoal(200, 10, false)).toBe(75);
-    expect(nextGoal(70, 10, false)).toBe(50);
-    expect(nextGoal(45, 10, false)).toBe(30);
+describe('다음에 겨눌 메달', () => {
+  it('아직 못 받은 메달과 그 시간을 알려 준다', () => {
+    expect(nextUp(200, 10, false)).toEqual({ medal: 'bronze', sec: 75 });
+    expect(nextUp(70, 10, false)).toEqual({ medal: 'silver', sec: 50 });
+    expect(nextUp(45, 10, false)).toEqual({ medal: 'gold', sec: 30 });
   });
 
-  it('제일 빠른 등급이면 더 겨눌 것이 없다', () => {
-    expect(nextGoal(20, 10, false)).toBeNull();
+  it('금메달이면 더 겨눌 것이 없다', () => {
+    expect(nextUp(20, 10, false)).toBeNull();
+  });
+});
+
+describe('시간 범위', () => {
+  it('금·은·동 차례로 범위를 알려 준다', () => {
+    // 고르는 화면에 펼쳐 둔다. 범위를 안 보여 주면 무엇을 겨누는지 모른다.
+    const rows = medalRanges(10, false);
+    expect(rows.map((r) => r.medal)).toEqual(['gold', 'silver', 'bronze']);
+    expect(rows[0]!.text).toContain('30초');
+    expect(rows[1]!.text).toContain('50초');
   });
 });
 

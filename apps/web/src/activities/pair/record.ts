@@ -18,12 +18,19 @@
  *
  * **겨루는 상대는 어제의 자기 자신이다.** 남과 견주지 않고, 등수도 없다. 자기
  * 최고 기록만 남겨 두고 그보다 빨라지는 것을 겨눈다.
+ *
+ * 성적은 **금·은·동 메달**로 보여 준다. 영숙님이 정했다 — "시간 범위를 금, 은,
+ * 동으로 정해 두고 메달을 표시하는 건 어때?"
  */
 
 import type { PairTarget } from './generate';
 
 /**
- * ⭐ 를 주는 시간(초). 셋째가 제일 빠른 것이다.
+ * 메달을 주는 시간(초). **동 · 은 · 금** 차례다.
+ *
+ * 영숙님이 정한 방식이다 — "저 시간은 시간 범위를 금, 은, 동으로 정해 두고
+ * 메달을 표시하는 건 어때?" 별 개수보다 낫다. **별은 세어야 알지만 메달은
+ * 한눈에 보이고**, 아이들이 이미 순서를 알고 있다.
  *
  * **어떻게 정했는가.** 한 판은 다섯 쌍, 열 장이다. 짝을 다 아는 아이는 카드를
  * 훑어 바로 짚으므로 한 쌍에 서너 초, 다 해서 20~30초가 걸린다. 세어서 찾는
@@ -32,62 +39,105 @@ import type { PairTarget } from './generate';
  * 틀리면 0.7초 멈추므로 **틀린 값도 시간에 저절로 들어간다.** 아무 카드나 빨리
  * 눌러서는 좋은 기록이 나오지 않는다. 따로 벌을 줄 필요가 없다.
  */
-export const GOALS: Record<PairTarget, [number, number, number]> = {
+export const GOALS: Record<PairTarget, Goals> = {
   // 5 만들기는 짝이 두 가지뿐이라 더 빠르다.
-  5: [60, 40, 25],
-  10: [75, 50, 30],
+  5: { bronze: 60, silver: 40, gold: 25 },
+  10: { bronze: 75, silver: 50, gold: 30 },
 };
+
+/** 메달 셋. 못 받으면 null. */
+export type Medal = 'gold' | 'silver' | 'bronze';
+
+/** 메달마다 그림과 이름. 화면에서 쓴다. */
+export const MEDALS: { key: Medal; icon: string; name: string }[] = [
+  { key: 'gold', icon: '🥇', name: '금메달' },
+  { key: 'silver', icon: '🥈', name: '은메달' },
+  { key: 'bronze', icon: '🥉', name: '동메달' },
+];
+
+export interface Goals {
+  /** 이 시간 안이면 동메달 */
+  bronze: number;
+  silver: number;
+  gold: number;
+}
 
 /**
  * 그림으로 보는 판에 더 주는 몫.
  *
- * 그림을 세는 데는 시간이 더 걸린다. 같은 잣대로 재면 시윤이는 ⭐ 를 하나도 못
- * 받는다. 그렇다고 기록을 아예 안 남기면 겨눌 것이 없다.
+ * 그림을 세는 데는 시간이 더 걸린다. 같은 잣대로 재면 시윤이는 메달을 하나도
+ * 못 받는다. 그렇다고 기록을 아예 안 남기면 겨눌 것이 없다.
  */
 export const PICTURE_ALLOWANCE = 1.5;
 
 /** 이 판의 잣대. */
-export function goalsFor(
-  target: PairTarget,
-  withPictures: boolean,
-): [number, number, number] {
+export function goalsFor(target: PairTarget, withPictures: boolean): Goals {
   const base = GOALS[target];
   if (!withPictures) return base;
-  return base.map((s) => Math.round(s * PICTURE_ALLOWANCE)) as [
-    number,
-    number,
-    number,
-  ];
+  const give = (sec: number) => Math.round(sec * PICTURE_ALLOWANCE);
+  return { bronze: give(base.bronze), silver: give(base.silver), gold: give(base.gold) };
 }
 
-/** 이 시간이면 ⭐ 를 몇 개 받는가. 0~3. */
-export function starsFor(
+/** 이 시간이면 어느 메달인가. 못 받으면 null. */
+export function medalOf(
   sec: number,
   target: PairTarget,
   withPictures: boolean,
-): 0 | 1 | 2 | 3 {
-  const [one, two, three] = goalsFor(target, withPictures);
-  if (sec <= three) return 3;
-  if (sec <= two) return 2;
-  if (sec <= one) return 1;
-  return 0;
+): Medal | null {
+  const g = goalsFor(target, withPictures);
+  if (sec <= g.gold) return 'gold';
+  if (sec <= g.silver) return 'silver';
+  if (sec <= g.bronze) return 'bronze';
+  return null;
+}
+
+/** 메달의 그림과 이름. */
+export function medalInfo(medal: Medal): { icon: string; name: string } {
+  const found = MEDALS.find((m) => m.key === medal)!;
+  return { icon: found.icon, name: found.name };
 }
 
 /**
- * 다음에 겨눌 시간. 아직 ⭐⭐⭐ 가 아니면 그 다음 금을 알려 준다.
+ * 다음에 겨눌 메달과 그 시간. 이미 금메달이면 null.
  *
- * **금이 보여야 도전이 된다.** "빨리 해 봐" 는 겨눌 데가 없다.
+ * **겨눌 금이 보여야 도전이 된다.** "빨리 해 봐" 는 겨눌 데가 없다.
  */
-export function nextGoal(
+export function nextUp(
   sec: number,
   target: PairTarget,
   withPictures: boolean,
-): number | null {
-  const [one, two, three] = goalsFor(target, withPictures);
-  if (sec > one) return one;
-  if (sec > two) return two;
-  if (sec > three) return three;
+): { medal: Medal; sec: number } | null {
+  const g = goalsFor(target, withPictures);
+  if (sec > g.bronze) return { medal: 'bronze', sec: g.bronze };
+  if (sec > g.silver) return { medal: 'silver', sec: g.silver };
+  if (sec > g.gold) return { medal: 'gold', sec: g.gold };
   return null;
+}
+
+/**
+ * 메달마다 시간 범위를 사람이 읽을 말로.
+ *
+ * 영숙님이 "시간 범위를 정해 두고" 라고 한 그 범위다. 고르는 화면에 펼쳐 두면
+ * 아이가 **무엇을 겨누는지 알고** 들어간다.
+ */
+export function medalRanges(
+  target: PairTarget,
+  withPictures: boolean,
+): { medal: Medal; icon: string; name: string; text: string }[] {
+  const g = goalsFor(target, withPictures);
+  return [
+    { medal: 'gold', ...medalInfo('gold'), text: `${timeText(g.gold)} 안에` },
+    {
+      medal: 'silver',
+      ...medalInfo('silver'),
+      text: `${timeText(g.gold)} ~ ${timeText(g.silver)}`,
+    },
+    {
+      medal: 'bronze',
+      ...medalInfo('bronze'),
+      text: `${timeText(g.silver)} ~ ${timeText(g.bronze)}`,
+    },
+  ];
 }
 
 /**
