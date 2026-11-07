@@ -65,7 +65,7 @@ export interface Report {
   wrongTop: { label: string; count: number }[];
   /**
    * **어느 수의 짝에서 막히는가.** 영숙님이 바란 것이다 —
-   * "어떤 친구 수 짝에서 자주 틀리는지 (예: 3↔7에서만 느림)."
+   * "어떤 짝에서 자주 틀리는지 (예: 3↔7에서만 느림)."
    *
    * 맞히기만 보면 알 수 없다. 손가락을 세어서 맞힌 아이와 바로 아는 아이가
    * 같은 점수를 받기 때문이다. 그래서 **느린 것**을 센다 — 3초를 넘기면
@@ -83,7 +83,7 @@ const KIND_NAMES: Record<string, string> = {
   choice_quiz: '문제 풀기',
   count_play: '수 세기 놀이',
   add_play: '더하기 놀이',
-  pair: '10의 친구',
+  pair: '5·10 만들기',
   dictation: '받아쓰기',
   word_problem: '문장제',
   spell: 'Spell It',
@@ -101,7 +101,7 @@ function titleOf(row: SessionRow): string {
 /**
  * meta.slow — **느렸던 짝.**
  *
- * 10의 친구 놀이가 남긴다. 맞히기만으로는 손에 붙었는지 알 수 없어서,
+ * 5·10 만들기 놀이가 남긴다. 맞히기만으로는 손에 붙었는지 알 수 없어서,
  * 3초를 넘긴 것을 따로 센다.
  */
 function slowOf(meta: Record<string, unknown> | null): string[] {
@@ -111,16 +111,20 @@ function slowOf(meta: Record<string, unknown> | null): string[] {
 }
 
 /**
- * 짝 이름을 사람이 읽을 말로. `10:3-7` → `10의 친구 3↔7`
+ * 짝 이름을 사람이 읽을 말로. `10:3-7` → `10 만들기 3↔7`
  *
  * 영숙님이 쓴 말 그대로다 — "3↔7에서만 느림".
+ *
+ * **"10의 친구" 라고 쓰던 것을 "10 만들기" 로 바꿨다.** 영숙님이 짚었다 —
+ * "10의 친구 3은? 이라는 문제 자체가 조금 이상한 것 같아." 교과서에 없는 말이라
+ * 아이 화면에서도 부모 리포트에서도 뺐다.
  */
 export function pairLabel(key: string): string {
   const plus = key.match(/^\+(\d+)$/);
   if (plus) return `+${plus[1]} 더하기`;
   const pair = key.match(/^(\d+):(\d+)-(\d+)$/);
   if (!pair) return key;
-  return `${pair[1]}의 친구 ${pair[2]}↔${pair[3]}`;
+  return `${pair[1]} 만들기 ${pair[2]}↔${pair[3]}`;
 }
 
 /** meta.wrong 은 jsonb 라 무슨 모양이든 올 수 있다. 글자 목록일 때만 쓴다. */
@@ -143,7 +147,7 @@ export function buildReport(rows: SessionRow[], from: Date, to: Date): Report {
   const byTitle = new Map<string, ActivityStat>();
   const byDay = new Map<string, DayStat>();
   const wrongCount = new Map<string, number>();
-  /** 어느 짝에서 느렸는가. 10의 친구 놀이가 남긴 기록이다. */
+  /** 어느 짝에서 느렸는가. 5·10 만들기 놀이가 남긴 기록이다. */
   const slowCount = new Map<string, number>();
   const byHour = Array.from({ length: 24 }, () => 0);
 

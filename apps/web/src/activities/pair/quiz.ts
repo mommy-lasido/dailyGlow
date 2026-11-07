@@ -1,12 +1,16 @@
 /**
- * 친구 수 퀴즈 · 빈칸 채우기 · 오늘의 숫자.
+ * 빈칸 채우기 · 오늘의 숫자.
  *
- * 영숙님이 짜 준 것이다. 세 가지 모두 **10의 친구를 몸에 붙이는** 일인데
- * 겨누는 자리가 조금씩 다르다.
+ * 영숙님이 짜 준 것이다. 둘 다 **10을 만드는 감각을 몸에 붙이는** 일인데
+ * 겨누는 자리가 다르다.
  *
- *   ① 친구 수 퀴즈 — "5의 친구 3은?" 빠르게 떠올리기
  *   ② 빈칸 채우기 — "7 + □ = 10" 식으로 보기. 라윤이는 "27 + □ = 30" 까지
  *   ⑤ 오늘의 숫자 — "오늘은 +9의 날" 한 수만 파고들기
+ *
+ * **"친구 수 퀴즈" 는 뺐다.** "10의 친구 3은?" 하고 묻던 놀이였는데, 영숙님이
+ * 짚었다 — "저 문제 자체가 조금 이상한 것 같아." 맞는 말이다. 교과서에 없는
+ * 말이었고, 같은 것을 묻는 `7 + □ = 10` 이 이미 빈칸 채우기에 있었다. 빠르기를
+ * 재는 일은 카드 짝 맞추기의 시계로 넘겼다(./record.ts).
  *
  * **왜 빠르기를 재는가.** 받아올림은 7을 보면 3이 *생각하지 않고* 떠올라야
  * 빨라진다. 맞히기만 해서는 알 수 없다 — 손가락을 세어서 맞힌 아이와 바로
@@ -21,12 +25,35 @@ export const FAST_MS = 3000;
 export const QUIZ_COUNT = 10;
 
 export type QuizMode =
-  /** ① 친구 수 — "5의 친구 3은?" */
-  | 'friend'
   /** ② 빈칸 채우기 — "7 + □ = 10" */
   | 'blank'
   /** ⑤ 오늘의 숫자 — "+9의 날" */
   | 'daily';
+
+/**
+ * 빈칸 채우기의 단계.
+ *
+ * 영숙님이 짚었다 — **"빈칸 채우기는 시윤이가 하기 어려울 것 같은데, 이건
+ * 난이도 조정을 어떻게 해야 하지?"**
+ *
+ * 어려운 까닭이 둘이었다.
+ *
+ *   ① **10이 아직 안 된다.** 시윤이는 가르기에서 10까지는 못 간다고 영숙님이
+ *      이미 알려 주었다. 그런데 빈칸 채우기는 늘 10을 만들라고 물었다.
+ *   ② **식이 추상적이다.** `7 + □ = 10` 은 세어 볼 데가 없다. 10 가르기를
+ *      안다 해도 기호를 읽는 일이 하나 더 얹힌다.
+ *
+ * 그래서 **5부터 시작하는 단계를 앞에 두고, 5·10 단계에는 그림틀을 붙였다.**
+ * 그림이 있으면 빈칸을 세어서 답을 찾을 수 있다 — 식을 읽는 법을 배우는 동안
+ * 수는 눈으로 확인한다.
+ */
+export type BlankLevel =
+  /** 3 + □ = 5 — 다섯틀로 본다 */
+  | 'five'
+  /** 7 + □ = 10 — 십틀로 본다 */
+  | 'ten'
+  /** 27 + □ = 30 — 십의 자리를 얹는다 */
+  | 'big';
 
 export interface QuizProblem {
   mode: QuizMode;
@@ -34,6 +61,13 @@ export interface QuizProblem {
   question: string;
   answer: number;
   choices: number[];
+  /**
+   * 그림틀로 보여 줄 수 있는가. 있으면 아는 쪽을 그림으로 채워 보여 준다.
+   *
+   * 두 자리 수 단계에는 없다 — 30칸짜리 틀은 세는 데 더 오래 걸려서 도움이
+   * 되지 않는다.
+   */
+  frame?: { total: 5 | 10; known: number };
   /**
    * 이 문제가 어느 짝을 묻는가. 기록에 쓴다 — "3↔7 에서만 느리다" 를 보려면
    * 문제마다 짝의 이름이 필요하다.
@@ -82,62 +116,56 @@ export function pairKeyOf(target: number, a: number): string {
   return `${target}:${Math.min(a, b)}-${Math.max(a, b)}`;
 }
 
-// ── ① 친구 수 퀴즈 ────────────────────────────────────
-
-/**
- * "5의 친구 3은?" / "10의 친구 6은?"
- *
- * **시윤이는 5의 친구부터, 라윤이는 10의 친구부터.** 영숙님이 정했다.
- */
-export function makeFriendProblem(
-  target: 5 | 10,
-  rand: () => number = Math.random,
-): QuizProblem {
-  const a = between(1, target - 1, rand);
-  const answer = target - a;
-  return {
-    mode: 'friend',
-    question: `${target}의 친구 ${a}은?`,
-    answer,
-    choices: choicesFor(answer, target, rand),
-    pairKey: pairKeyOf(target, a),
-    // **숫자를 적지 않는다.** "10의 친구 5는?" 처럼 묻는 수와 답이 같은 자리가
-    // 있어, 숫자를 적으면 그것이 곧 답이 되어 버린다.
-    hint:
-      target === 10
-        ? '열 칸짜리 틀을 떠올려 보세요. 몇 칸이 비어 있을까요?'
-        : '손가락을 그만큼 접으면 몇 개가 남을까요?',
-  };
-}
-
 // ── ② 빈칸 채우기 ─────────────────────────────────────
 
 /**
- * "7 + □ = 10" / 라윤이는 "27 + □ = 30"
+ * "3 + □ = 5" · "7 + □ = 10" · "27 + □ = 30"
  *
- * 친구 수 퀴즈와 묻는 것은 같은데 **식으로 본다.** 식을 읽는 눈이 따로 필요해서
- * 둘 다 둔다. 두 자리 수로 넓히면 "십의 자리는 그대로, 일의 자리만 10을
- * 만든다" 가 보인다 — 받아올림이 자릿수가 커져도 같은 일이라는 것을 안다.
+ * 카드 짝 맞추기와 묻는 것은 같은데 **식으로 본다.** 식을 읽는 눈이 따로 필요해서
+ * 둘 다 둔다.
+ *
+ * 단계가 셋이다. 영숙님의 원칙대로 **앱이 고르지 않고 다 펼쳐 둔다** — 아이가
+ * 할 수 있는 것을 골라서 한다.
+ *
+ *   five — 3 + □ = 5. 시윤이 자리다. 5 가르기만 알면 된다
+ *   ten  — 7 + □ = 10
+ *   big  — 27 + □ = 30. "십의 자리는 그대로, 일의 자리만 10을 만든다" 가 보인다.
+ *          받아올림이 자릿수가 커져도 같은 일이라는 것을 안다
  */
 export function makeBlankProblem(
-  big: boolean,
+  level: BlankLevel,
   rand: () => number = Math.random,
 ): QuizProblem {
+  if (level === 'five') {
+    const part = between(1, 4, rand);
+    const answer = 5 - part;
+    return {
+      mode: 'blank',
+      question: `${part} + □ = 5`,
+      answer,
+      choices: choicesFor(answer, 5, rand),
+      pairKey: pairKeyOf(5, part),
+      frame: { total: 5, known: part },
+      hint: '다섯 칸 가운데 빈 칸을 세어 보세요.',
+    };
+  }
+
   const ones = between(1, 9, rand);
   const answer = 10 - ones;
 
-  if (!big) {
+  if (level === 'ten') {
     return {
       mode: 'blank',
       question: `${ones} + □ = 10`,
       answer,
       choices: choicesFor(answer, 10, rand),
       pairKey: pairKeyOf(10, ones),
-      hint: `${ones}에서 10까지 몇 칸인지 세어 보세요.`,
+      frame: { total: 10, known: ones },
+      hint: '열 칸 가운데 빈 칸을 세어 보세요.',
     };
   }
 
-  // 27 + □ = 30 — 십의 자리를 얹는다. 묻는 것은 그대로 10의 친구다.
+  // 27 + □ = 30 — 십의 자리를 얹는다. 묻는 것은 그대로 10 만들기다.
   const tens = between(1, 8, rand) * 10;
   return {
     mode: 'blank',
@@ -203,9 +231,9 @@ export function makeDailyProblem(
 
 export interface QuizSetting {
   mode: QuizMode;
-  /** 친구 수 — 5의 친구인가 10의 친구인가 */
-  target: 5 | 10;
-  /** 두 자리 수까지 넓힐 것인가 (라윤이 자리) */
+  /** 빈칸 채우기의 단계. 아이가 고른다. */
+  blankLevel: BlankLevel;
+  /** 오늘의 숫자를 두 자리 수까지 넓힐 것인가 (라윤이 자리) */
   big: boolean;
   /** 오늘의 숫자 */
   dayNumber: number;
@@ -237,8 +265,7 @@ export function makeQuizSet(
 }
 
 function makeOne(setting: QuizSetting, rand: () => number): QuizProblem {
-  if (setting.mode === 'friend') return makeFriendProblem(setting.target, rand);
-  if (setting.mode === 'blank') return makeBlankProblem(setting.big, rand);
+  if (setting.mode === 'blank') return makeBlankProblem(setting.blankLevel, rand);
   return makeDailyProblem(setting.dayNumber, setting.big, rand);
 }
 

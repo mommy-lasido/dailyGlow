@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@dailyglow/ui';
 import { spawnConfetti } from '@/lib/confetti';
 import { useProfile } from '@/stores/profile';
@@ -12,12 +12,18 @@ import {
 } from './generate';
 import { numberOfDay, pairKeyOf, type QuizMode } from './quiz';
 import { QuizRound, type QuizAnswer } from './QuizRound';
+import { bestOf, goalsFor, nextGoal, saveBest, starsFor, timeText } from './record';
+import { FACES, NumberFrame, pickFace } from './NumberFrame';
+import type { BlankLevel } from './quiz';
 
 /**
- * 놀이 네 가지.
+ * 놀이 세 가지.
  *
- * 영숙님이 짜 주었다. 넷 다 **10의 친구를 몸에 붙이는** 일인데 겨누는 자리가
- * 조금씩 다르다 — 카드로 찾기, 빠르게 떠올리기, 식으로 보기, 한 수 파고들기.
+ * 셋 다 **10을 만드는 감각을 몸에 붙이는** 일인데 겨누는 자리가 다르다 —
+ * 카드로 찾기, 식으로 보기, 한 수 파고들기.
+ *
+ * 넷이었는데 영숙님이 "친구 수 퀴즈" 를 뺐다. 자세한 사정은 ./record.ts 에
+ * 적어 두었다.
  */
 type PairGame = 'cards' | QuizMode;
 
@@ -36,11 +42,29 @@ type PairGame = 'cards' | QuizMode;
  */
 export function PairActivity({ onFinish }: ActivityProps) {
   const isPreReader = useProfile((s) => s.profile?.reading_level) === 'pre_reader';
+  /**
+   * 누구의 기록인가.
+   *
+   * 세 아이가 태블릿 한 대를 같이 쓰므로 **최고 기록을 아이별로 가른다.**
+   * 영숙님이 짚어 준 자리다. 자세한 사정은 ./record.ts 에 적어 두었다.
+   */
+  const childId = useProfile((s) => s.profile?.id) ?? 'guest';
 
   /** 무엇을 할까. 안 골랐으면 고르는 화면이 나온다. */
   const [game, setGame] = useState<PairGame | null>(null);
   /** 카드 짝 맞추기에서 무엇을 만들까 */
   const [target, setTarget] = useState<PairTarget | null>(null);
+  /**
+   * 빈칸 채우기의 단계. 안 골랐으면 고르는 화면이 나온다.
+   *
+   * 영숙님이 물어서 붙였다 — "빈칸 채우기는 시윤이가 하기 어려울 것 같은데,
+   * 이건 난이도 조정을 어떻게 해야 하지?" 시윤이가 막히는 까닭은 `7 + □ = 10`
+   * 이 늘 10을 물어서였다. 5부터 시작하는 단계를 앞에 두었다.
+   *
+   * **앱이 고르지 않는다.** 영숙님의 원칙이다 — "단계는 그냥 다 보이게 해 주고
+   * 알아서 골라서 하게."
+   */
+  const [blankLevel, setBlankLevel] = useState<BlankLevel | null>(null);
   /** 오늘 파고들 수. 하루 안에는 바뀌지 않는다. */
   const [dayNumber] = useState(() => numberOfDay());
   const [cards, setCards] = useState<PairCard[]>([]);
@@ -71,6 +95,28 @@ export function PairActivity({ onFinish }: ActivityProps) {
   const [peekedPairs, setPeekedPairs] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState(0);
   const [done, setDone] = useState(false);
+  /**
+   * **흐르는 시계.**
+   *
+   * 영숙님이 낸 미션이다 — "카드로 맞추는 거에 시간을 체크하거나 해서 빠르게
+   * 하는 걸 도전하는 미션을 추가해 보면 어떨까."
+   *
+   * 숫자가 올라가는 것이 보여야 서두를 마음이 든다. 다 맞춘 뒤에 시간만 알려
+   * 주면 겨루는 느낌이 없다.
+   */
+  const [elapsed, setElapsed] = useState(0);
+  /** 이 판에 걸린 시간과 그 성적. 끝난 화면에서 쓴다. */
+  const [result, setResult] = useState<RoundResult | null>(null);
+
+  // 시계는 카드 놀이가 돌아가는 동안만 간다.
+  const running = game === 'cards' && target !== null && !done;
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [running, startedAt]);
 
   function begin(which: PairTarget) {
     setGame('cards');
@@ -82,28 +128,43 @@ export function PairActivity({ onFinish }: ActivityProps) {
     setMisses(0);
     setPeeked([]);
     setPeekedPairs([]);
-    setFace(FACES[Math.floor(Math.random() * FACES.length)]!);
+    setFace(pickFace());
     setShowAll(false);
     setStartedAt(Date.now());
+    setElapsed(0);
+    setResult(null);
     setDone(false);
   }
 
   function finish(wrongCount: number) {
+    const sec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+    const goal = target ?? 10;
+    // **그림을 한 번이라도 봤으면 그림 판으로 센다.** 스위치를 켰든 한 장을
+    // 꾹 눌렀든 같다 — 둘 다 세어서 찾은 것이다.
+    const withPictures = showAll || peekedPairs.length > 0;
+    const stars = starsFor(sec, goal, withPictures);
+    const broke = saveBest(childId, goal, withPictures, sec);
+
+    setResult({ sec, stars, broke, withPictures });
     setDone(true);
     spawnConfetti();
     onFinish({
       totalCount: PAIRS_PER_ROUND,
       // 한 번에 맞힌 짝만 센다. 틀린 뒤 맞힌 것은 "결국 됐다" 는 뜻이다.
       correctCount: Math.max(0, PAIRS_PER_ROUND - wrongCount),
-      durationSec: Math.max(1, Math.round((Date.now() - startedAt) / 1000)),
+      durationSec: sec,
       meta: {
         target,
         misses: wrongCount,
+        // **빠르기.** 리포트에서 이 수가 줄어드는 것이 곧 손에 붙는 것이다.
+        seconds: sec,
+        stars,
+        pictures: withPictures,
         // **어느 짝에서 아직 그림을 보는가.** 느린 짝과 같은 자리에 쌓여
         // 리포트에서 함께 보인다 — 안 보기 시작하면 넘어간 것이다.
         //
         // 한꺼번에 켰으면 짝을 가릴 수 없으므로 판 하나로만 적는다.
-        slow: showAll ? [`${target}의 친구 (그림으로 봄)`] : [...new Set(peekedPairs)],
+        slow: showAll ? [`${goal} 만들기 (그림으로 봄)`] : [...new Set(peekedPairs)],
       },
     });
   }
@@ -133,6 +194,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
     });
     setGame(null);
     setTarget(null);
+    setBlankLevel(null);
   }
 
   /**
@@ -220,7 +282,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
         <h1
           className={`text-center font-bold text-glow-600 ${isPreReader ? 'text-4xl' : 'text-3xl'}`}
         >
-          10의 친구
+          5·10 만들기
         </h1>
         <p className="text-center text-slate-500">
           둘을 더해 5와 10을 만드는 연습이에요
@@ -286,6 +348,9 @@ export function PairActivity({ onFinish }: ActivityProps) {
               <span className="block text-sm text-slate-400">
                 {n === 5 ? '2와 3, 1과 4' : '3과 7, 6과 4'}
               </span>
+              {/* **최고 기록을 고르는 자리에서 보여 준다.** 깰 것이 있다는
+                  것을 알고 들어가야 도전이 된다. */}
+              <BestLine childId={childId} target={n} />
             </span>
           </button>
         ))}
@@ -297,10 +362,50 @@ export function PairActivity({ onFinish }: ActivityProps) {
     );
   }
 
-  // ── ①-2 빠르기를 재는 판 (친구 수 · 빈칸 · 오늘의 숫자) ──
+  // ── ①-2 빈칸 채우기는 단계를 한 번 더 고른다 ────────
+  if (game === 'blank' && blankLevel === null) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1
+          className={`text-center font-bold text-glow-600 ${isPreReader ? 'text-4xl' : 'text-3xl'}`}
+        >
+          빈칸 채우기
+        </h1>
+        <p className="text-center text-slate-500">할 수 있는 것을 골라요</p>
+
+        {BLANK_LEVELS.map((lv) => (
+          <button
+            key={lv.key}
+            type="button"
+            data-testid="blank-level"
+            data-level={lv.key}
+            onClick={() => setBlankLevel(lv.key)}
+            className="min-h-touch flex items-center gap-5 rounded-3xl bg-white p-5 text-left ring-1 ring-black/5 transition-transform active:scale-95"
+          >
+            <span className="flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl bg-glow-100 text-xl font-bold text-glow-700">
+              {lv.sample}
+            </span>
+            <span>
+              <span
+                className={`block font-bold text-slate-700 ${isPreReader ? 'text-2xl' : 'text-xl'}`}
+              >
+                {lv.name}
+              </span>
+              <span className="block text-sm text-slate-400">{lv.desc}</span>
+            </span>
+          </button>
+        ))}
+
+        <Button variant="ghost" onClick={() => setGame(null)}>
+          ← 다시 고르기
+        </Button>
+      </div>
+    );
+  }
+
+  // ── ①-3 빠르기를 재는 판 (빈칸 · 오늘의 숫자) ───────
   if (game !== 'cards') {
     const names: Record<QuizMode, string> = {
-      friend: '친구 수 퀴즈',
       blank: '빈칸 채우기',
       daily: `오늘의 숫자 — +${dayNumber}`,
     };
@@ -308,14 +413,17 @@ export function PairActivity({ onFinish }: ActivityProps) {
       <QuizRound
         setting={{
           mode: game,
-          // 아직 못 읽는 아이는 5의 친구부터, 읽는 아이는 10의 친구부터.
-          target: isPreReader ? 5 : 10,
-          // 두 자리 수까지 넓히는 것은 읽는 아이만.
+          // 아이가 고른 단계. 빈칸 채우기가 아니면 쓰지 않는다.
+          blankLevel: blankLevel ?? 'ten',
+          // 오늘의 숫자를 두 자리 수까지 넓히는 것은 읽는 아이만.
           big: !isPreReader,
           dayNumber,
         }}
         title={names[game]}
-        onQuit={() => setGame(null)}
+        onQuit={() => {
+          setGame(null);
+          setBlankLevel(null);
+        }}
         onDone={(list) => finishQuiz(list)}
       />
     );
@@ -323,17 +431,44 @@ export function PairActivity({ onFinish }: ActivityProps) {
 
   // ── 끝 ───────────────────────────────────────────────
   if (done) {
+    const goal = target ?? 10;
+    const toGo = result ? nextGoal(result.sec, goal, result.withPictures) : null;
     return (
       <Card className="flex flex-col items-center gap-4 text-center">
         <span className="text-6xl">🎉</span>
         <h2 className="text-2xl font-bold text-glow-600">
-          {target} 짝을 다 찾았어요!
+          {goal} 짝을 다 찾았어요!
         </h2>
-        <p className="text-lg text-slate-600">
-          {misses === 0 ? '한 번도 안 틀렸어요 ⚡' : `${misses}번 다시 골랐어요`}
+
+        {/* **걸린 시간이 주인공이다.** 맞혔는지가 아니라 얼마나 빨랐는지를
+            겨루는 놀이로 바뀌었다. */}
+        <p data-testid="round-time" className="text-5xl font-bold text-slate-700">
+          {timeText(result?.sec ?? 0)}
         </p>
 
-        <Button size="lg" onClick={() => begin(target ?? 10)}>
+        <p data-testid="round-stars" data-stars={result?.stars ?? 0} className="text-4xl">
+          {result && result.stars > 0 ? '⭐'.repeat(result.stars) : '🐢'}
+        </p>
+
+        {result?.broke ? (
+          <p data-testid="new-best" className="text-lg font-bold text-glow-600">
+            🏆 최고 기록을 세웠어요!
+          </p>
+        ) : (
+          <p className="text-lg text-slate-500">
+            최고 기록은{' '}
+            {timeText(bestOf(childId, goal, result?.withPictures ?? false) ?? 0)}예요
+          </p>
+        )}
+
+        <p className="text-sm text-slate-400">
+          {toGo
+            ? `다음엔 ${timeText(toGo)} 안에 해 볼까요?`
+            : '제일 빠른 등급이에요. 더 빠를 수가 없어요!'}
+          {misses > 0 ? ` · ${misses}번 다시 골랐어요` : ''}
+        </p>
+
+        <Button size="lg" onClick={() => begin(goal)}>
           한 판 더
         </Button>
         <Button
@@ -350,6 +485,9 @@ export function PairActivity({ onFinish }: ActivityProps) {
   }
 
   const left = (cards.length - gone.length) / 2;
+  // ⭐ 하나를 받는 금. 이 금을 넘으면 시계가 조용한 빛으로 바뀐다 — 멈추지는
+  // 않는다. 끝까지 하는 것이 먼저다.
+  const goalLine = goalsFor(target ?? 10, showAll || peekedPairs.length > 0)[0];
 
   // ── ② 짝 찾기 ────────────────────────────────────────
   return (
@@ -357,6 +495,15 @@ export function PairActivity({ onFinish }: ActivityProps) {
       <div className="flex items-center justify-between gap-3">
         <p className="font-bold text-glow-600">{target} 만들기</p>
         <p className="text-slate-400">{left}쌍 남았어요</p>
+        {/* 흐르는 시계. 겨눌 금이 바로 옆에 붙어 있다. */}
+        <p
+          data-testid="pair-clock"
+          className={`rounded-xl px-3 py-1 font-bold tabular-nums ${
+            elapsed > goalLine ? 'bg-slate-100 text-slate-400' : 'bg-glow-100 text-glow-700'
+          }`}
+        >
+          ⏱ {elapsed}초
+        </p>
       </div>
 
       <Card className="flex flex-col items-center gap-5">
@@ -430,7 +577,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
                 {/* 카드에는 숫자나 그림 하나만 둔다. 안내 글자를 얹으면
                     카드가 복잡해지고, 하는 법은 아래 한 줄로 충분하다. */}
                 {showing ? (
-                  <CardPicture value={card.value} target={target!} face={face} />
+                  <NumberFrame value={card.value} total={target!} face={face} />
                 ) : null}
               </button>
             );
@@ -441,6 +588,9 @@ export function PairActivity({ onFinish }: ActivityProps) {
           {missed.length > 0 ? `${target}이 안 돼요. 다시 골라볼까요?` : ''}
         </p>
 
+        <p data-testid="pair-goal" className="text-sm text-slate-400">
+          ⭐ {timeText(goalLine)} 안에 다 찾으면 별을 받아요
+        </p>
         <p className="text-sm text-slate-400">
           한 장만 보고 싶으면 그 카드를 <b>꾹</b> 눌러 보세요
         </p>
@@ -459,65 +609,50 @@ export function PairActivity({ onFinish }: ActivityProps) {
   );
 }
 
-/** 놀이 넷. 차례는 쉬운 것부터다. */
-const GAMES: { key: PairGame; name: string; desc: string; icon: string }[] = [
-  { key: 'cards', name: '카드 짝 맞추기', desc: '카드를 둘씩 이어 붙여요', icon: '🃏' },
-  { key: 'friend', name: '친구 수 퀴즈', desc: '빠르게 답하면 ⭐', icon: '⚡' },
-  { key: 'blank', name: '빈칸 채우기', desc: '7 + □ = 10', icon: '🔍' },
-  { key: 'daily', name: '오늘의 숫자', desc: '한 수만 파고들어요', icon: '🎯' },
+/**
+ * 빈칸 채우기의 단계 셋. 쉬운 것부터다.
+ *
+ * 5 만들기가 맨 앞에 있는 것이 이번에 바뀐 자리다. 전에는 10 만들기부터
+ * 시작해서 시윤이가 들어가자마자 막혔다.
+ */
+const BLANK_LEVELS: { key: BlankLevel; name: string; desc: string; sample: string }[] = [
+  { key: 'five', name: '5 만들기', desc: '다섯 칸 그림으로 세어 봐요', sample: '3 + □ = 5' },
+  { key: 'ten', name: '10 만들기', desc: '열 칸 그림으로 세어 봐요', sample: '7 + □ = 10' },
+  { key: 'big', name: '두 자리 수', desc: '십의 자리는 그대로예요', sample: '27 + □ = 30' },
 ];
 
+/** 한 판의 성적. 끝난 화면에서 보여 준다. */
+interface RoundResult {
+  /** 걸린 시간(초) */
+  sec: number;
+  stars: 0 | 1 | 2 | 3;
+  /** 최고 기록을 깼는가 */
+  broke: boolean;
+  /** 그림을 보고 찾았는가. 기록을 따로 센다. */
+  withPictures: boolean;
+}
+
 /**
- * 카드에 숨어 있는 그림.
+ * 최고 기록 한 줄.
  *
- * **채운 칸은 그림, 빈칸은 점선.** 영숙님이 "그냥 이미지로 바꿔 줘, 하트나
- * 곰돌이나" 라고 했다. 처음에는 주사위 글자(⚀⚁⚂)를 썼는데 "그림이 너무
- * 작다" 고 짚어 주었다 — 주사위는 그림글자가 아니라 기호라서 글꼴이 작게
- * 그린다. 곰돌이·하트 같은 그림글자는 크게 나온다.
- *
- * **다만 칸 모양(십틀)은 지킨다.** 그림을 흩어 놓으면 세어야 알지만, 칸에
- * 넣으면 **빈칸이 몇 개인지가 그대로 보인다.** 7 카드의 빈칸 셋과 3 카드의
- * 그림 셋이 같은 수라는 것 — 그것이 곧 "10의 친구" 다.
+ * **숫자로 본 기록을 먼저 보여 준다.** 그것이 목표이기 때문이다. 아직 숫자로
+ * 깬 적이 없으면 그림으로 세운 기록을 보여 준다 — 시윤이도 겨눌 것이 있어야
+ * 한다.
  */
-function CardPicture({
-  value,
-  target,
-  face,
-}: {
-  value: number;
-  target: PairTarget;
-  /** 이 판에서 쓸 그림 */
-  face: string;
-}) {
-  const cells = target === 5 ? 5 : 10;
+function BestLine({ childId, target }: { childId: string; target: PairTarget }) {
+  const num = bestOf(childId, target, false);
+  const pic = bestOf(childId, target, true);
+  if (num === null && pic === null) return null;
   return (
-    <span
-      data-testid="card-picture"
-      data-face={face}
-      className={`grid w-full justify-items-center gap-[2px] ${
-        target === 5 ? 'grid-cols-5' : 'grid-cols-5'
-      }`}
-    >
-      {Array.from({ length: cells }).map((_, i) =>
-        i < value ? (
-          <span key={i} className="text-base leading-none sm:text-xl">
-            {face}
-          </span>
-        ) : (
-          <span
-            key={i}
-            className="h-4 w-4 rounded-full border-2 border-dashed border-glow-300 sm:h-5 sm:w-5"
-          />
-        ),
-      )}
+    <span data-testid="pair-best" className="block text-sm font-bold text-glow-600">
+      🏆 최고 기록 {num !== null ? timeText(num) : `${timeText(pic!)} (그림으로)`}
     </span>
   );
 }
 
-/**
- * 카드에 쓸 그림들.
- *
- * 판마다 하나를 골라 그 판 내내 쓴다. 한 판 안에서 그림이 섞이면 아이가
- * 개수가 아니라 그림을 보게 된다.
- */
-export const FACES = ['🐻', '❤️', '🍎', '⭐', '🐱', '🌼'];
+/** 놀이 셋. 차례는 쉬운 것부터다. */
+const GAMES: { key: PairGame; name: string; desc: string; icon: string }[] = [
+  { key: 'cards', name: '카드 짝 맞추기', desc: '빠르게 다 찾으면 ⭐⭐⭐', icon: '🃏' },
+  { key: 'blank', name: '빈칸 채우기', desc: '7 + □ = 10', icon: '🔍' },
+  { key: 'daily', name: '오늘의 숫자', desc: '한 수만 파고들어요', icon: '🎯' },
+];
