@@ -19,10 +19,12 @@ import {
   addHint,
   equationOf,
   makeAddSet,
+  showsBridge,
   showsIcons,
   type AddProblem,
   type AddSetting,
 } from './generate';
+import { addBridgeText, bridgeAdd, bridgeSub, subBridgeText } from './bridge';
 
 const PROBLEM_COUNT = 10;
 const ROUND_TITLE: Record<number, string> = {
@@ -160,6 +162,9 @@ export function AddPlayActivity({ onFinish }: ActivityProps) {
       <Card className="flex flex-col items-center gap-5 text-center">
         {/* 무엇으로 보여줄지는 단계가 정한다 — 세는 그림 · 십틀 · 아무것도 없음. */}
         <ProblemPicture problem={problem} setting={setting} />
+
+        {/* 쪼개는 단계에서는 가는 길을 보여준다. 답은 적지 않는다. */}
+        {showsBridge(setting) ? <BridgeSteps problem={problem} /> : null}
 
         <div
           data-testid="equation"
@@ -301,6 +306,70 @@ function TenFrames({ problem }: { problem: AddProblem }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * 쪼개는 과정.
+ *
+ * 영숙님이 짜 주었다 — "8 + 7 → 8은 2가 있으면 10, 7을 2와 5로 나눠서 →
+ * 10 + 5 = 15. 화면에 쪼개는 과정을 보여주고, 익숙해지면 과정 없이 답만."
+ *
+ * **마지막 줄은 가린다.** 세 걸음을 다 보여주면 답이 그대로 적혀 있어 아이가
+ * 읽기만 하면 된다. 두 걸음까지만 보여주고 마지막은 아이가 맞춘다.
+ *
+ * 빼기는 **두 길을 다 보여준다.** 영숙님이 둘 다 지원하라고 했다 — 아이마다
+ * 손에 붙는 길이 다르고, 두 길이 같은 답에 닿는다는 것 자체가 배울 거리다.
+ */
+function BridgeSteps({ problem }: { problem: AddProblem }) {
+  if (problem.shape === 'add') {
+    const steps = addBridgeText(bridgeAdd(problem.a, problem.b));
+    return (
+      <div data-testid="bridge" className="flex w-full flex-col gap-2">
+        {steps.slice(0, -1).map((line, i) => (
+          <p
+            key={line}
+            className="rounded-2xl bg-glow-50 px-4 py-3 text-lg text-glow-700"
+          >
+            <b className="mr-2">{i + 1}</b>
+            {line}
+          </p>
+        ))}
+        <p className="rounded-2xl border-2 border-dashed border-glow-300 px-4 py-3 text-lg text-slate-400">
+          <b className="mr-2">3</b>이제 더하면 얼마일까요?
+        </p>
+      </div>
+    );
+  }
+
+  if (problem.shape !== 'sub') return null;
+
+  // 빼기 — 두 길을 나란히 보여준다.
+  const down = subBridgeText(bridgeSub(problem.a, problem.b, 'downToTen'));
+  const from = subBridgeText(bridgeSub(problem.a, problem.b, 'fromTen'));
+
+  return (
+    <div data-testid="bridge" className="flex w-full flex-col gap-3">
+      <p className="text-sm text-slate-400">두 가지 길이 있어요. 편한 쪽으로 해보세요.</p>
+
+      <div className="flex flex-col gap-2 rounded-2xl bg-glow-50 p-3">
+        <p className="text-sm font-bold text-glow-600">① 10까지 내려가기</p>
+        {down.slice(0, -1).map((line) => (
+          <p key={line} className="text-lg text-glow-700">
+            {line}
+          </p>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-2xl bg-sky-50 p-3">
+        <p className="text-sm font-bold text-sky-600">② 10에서 빼기</p>
+        {from.slice(0, -1).map((line) => (
+          <p key={line} className="text-lg text-sky-700">
+            {line}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

@@ -76,6 +76,33 @@ function ReportBody({ name, report }: { name: string; report: Report }) {
 
       <Notes report={report} />
 
+      {/*
+        **어느 짝에서 막히는가.** 영숙님이 바란 것이다 — "3↔7에서만 느림."
+
+        맞히기만 보면 알 수 없다. 손가락을 세어서 맞힌 아이와 바로 아는 아이가
+        같은 점수를 받기 때문이다. 3초를 넘긴 것을 따로 센다.
+      */}
+      {report.slowPairs.length > 0 ? (
+        <Card className="flex flex-col gap-2" data-testid="report-slow">
+          <h3 className="font-bold text-glow-700">아직 느린 짝</h3>
+          <div className="flex flex-wrap gap-2">
+            {report.slowPairs.map((s) => (
+              <span
+                key={s.label}
+                className="rounded-2xl bg-amber-50 px-3 py-1 text-amber-700"
+              >
+                {s.label}
+                {s.count > 1 ? <b className="ml-1">{s.count}번</b> : null}
+              </span>
+            ))}
+          </div>
+          <p className="text-sm text-slate-400">
+            맞히긴 했지만 3초를 넘긴 것들이에요. 세어서 맞혔다는 뜻이라 아직
+            손에 붙지 않았어요. 100칸 계산에서 막히는 자리와 견주어 보세요.
+          </p>
+        </Card>
+      ) : null}
+
       {report.wrongTop.length > 0 ? (
         <Card className="flex flex-col gap-2" data-testid="report-wrong">
           <h3 className="font-bold text-glow-700">자주 틀린 것</h3>

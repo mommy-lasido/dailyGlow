@@ -31,8 +31,17 @@ function renderActivity(onFinish: (r: ActivityResult) => void = () => {}) {
   );
 }
 
-/** 목표를 고르고 판으로 들어간다. */
+/** 놀이를 고른다. */
+function choose(game: string) {
+  const button = screen
+    .getAllByTestId('pair-game')
+    .find((b) => b.getAttribute('data-game') === game);
+  fireEvent.click(button!);
+}
+
+/** 카드 짝 맞추기로 들어간다 — 놀이를 고르고 목표를 고른다. */
 function start(target: 5 | 10 = 10) {
+  choose('cards');
   const button = screen
     .getAllByTestId('pair-target')
     .find((b) => b.getAttribute('data-target') === String(target));
@@ -49,8 +58,15 @@ function cards() {
 describe('PairActivity', () => {
   beforeEach(() => setChild('fluent'));
 
-  it('5와 10 중에 고르게 한다', () => {
+  it('놀이 넷 중에 고르게 한다', () => {
     renderActivity();
+    const games = screen.getAllByTestId('pair-game').map((b) => b.getAttribute('data-game'));
+    expect(games).toEqual(['cards', 'friend', 'blank', 'daily']);
+  });
+
+  it('카드 짝 맞추기는 5와 10 중에 고른다', () => {
+    renderActivity();
+    choose('cards');
     const targets = screen.getAllByTestId('pair-target').map((b) => b.getAttribute('data-target'));
     expect(targets).toEqual(['5', '10']);
   });
@@ -134,6 +150,81 @@ describe('PairActivity', () => {
     renderActivity();
     start();
     fireEvent.click(screen.getByRole('button', { name: /다시 고르기/ }));
-    expect(screen.getAllByTestId('pair-target')).toHaveLength(2);
+    expect(screen.getAllByTestId('pair-game')).toHaveLength(4);
+  });
+
+  // ── 빠르기를 재는 놀이 셋 ───────────────────────────
+
+  it('친구 수 퀴즈가 열린다', () => {
+    renderActivity();
+    choose('friend');
+    expect(screen.getByTestId('quiz-question').textContent).toMatch(/의 친구 \d+은\?/);
+    expect(screen.getAllByTestId('quiz-choice')).toHaveLength(3);
+  });
+
+  it('빈칸 채우기는 식으로 묻는다', () => {
+    renderActivity();
+    choose('blank');
+    expect(screen.getByTestId('quiz-question').textContent).toContain('□');
+    expect(screen.getByTestId('quiz-question').textContent).toContain('=');
+  });
+
+  it('오늘의 숫자는 요령 카드를 띄워 둔다', () => {
+    // 그 수를 하루 파고드는 날이라 요령이 늘 보여야 한다.
+    renderActivity();
+    choose('daily');
+    expect(screen.getByTestId('trick-card')).toBeInTheDocument();
+    expect(screen.getByTestId('trick-card').textContent).toContain('요령');
+  });
+
+  it('빨리 맞히면 ⭐ 가 뜬다', () => {
+    renderActivity();
+    choose('friend');
+
+    const question = screen.getByTestId('quiz-question').textContent ?? '';
+    const [, target, given] = question.match(/(\d+)의 친구 (\d+)/)!;
+    const answer = Number(target) - Number(given);
+
+    const right = screen
+      .getAllByTestId('quiz-choice')
+      .find((b) => b.getAttribute('data-value') === String(answer))!;
+    fireEvent.click(right);
+
+    expect(screen.getByTestId('quiz-mark').textContent).toBe('⭐');
+  });
+
+  it('틀리면 답을 알려주지 않고 요령만 짚어 준다', () => {
+    renderActivity();
+    choose('friend');
+
+    const question = screen.getByTestId('quiz-question').textContent ?? '';
+    const [, target, given] = question.match(/(\d+)의 친구 (\d+)/)!;
+    const answer = Number(target) - Number(given);
+
+    const wrong = screen
+      .getAllByTestId('quiz-choice')
+      .find((b) => b.getAttribute('data-value') !== String(answer))!;
+    fireEvent.click(wrong);
+
+    expect(screen.getByTestId('quiz-mark').textContent).toContain('다시');
+    expect(screen.getByTestId('quiz-hint')).toBeInTheDocument();
+    // 힌트에 답이 그대로 적혀 있으면 생각할 일이 없어진다.
+    expect(screen.getByTestId('quiz-hint').textContent).not.toMatch(
+      new RegExp(`(^|[^0-9])${answer}([^0-9]|$)`),
+    );
+  });
+
+  it('아직 못 읽는 아이는 5의 친구부터 한다', () => {
+    setChild('pre_reader');
+    renderActivity();
+    choose('friend');
+    expect(screen.getByTestId('quiz-question').textContent).toContain('5의 친구');
+  });
+
+  it('읽는 아이는 10의 친구부터 한다', () => {
+    setChild('fluent');
+    renderActivity();
+    choose('friend');
+    expect(screen.getByTestId('quiz-question').textContent).toContain('10의 친구');
   });
 });

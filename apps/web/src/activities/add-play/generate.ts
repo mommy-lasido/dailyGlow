@@ -20,7 +20,7 @@
  */
 
 /** 단계 — 숫자가 곧 차례다. */
-export type AddSetting = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export type AddSetting = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 
 /** 문제의 생김새. 화면이 무엇을 그릴지 정한다. */
 export type AddShape =
@@ -88,6 +88,15 @@ export const ADD_SETTINGS: readonly AddLevel[] = [
    * 섞어 낸다.
    */
   { setting: 12, name: '5·10 짝 찾기', icon: '⚡', art: 'add-mix', desc: '7과 짝은? 빠르게 10 만들기' },
+  /**
+   * **쪼개는 과정을 보여주는 두 단계.** 영숙님이 짜 주었다.
+   *
+   * 9단계(10 만들어 넘기기)와 묻는 것은 같은데, 여기서는 **어떻게 쪼개는지를
+   * 화면이 보여준다.** 8 + 7 을 8 + 2 + 5 로 가르는 길이 눈에 보이면 아이가
+   * 그 길을 따라 걷게 된다. 익숙해지면 9단계로 돌아가 과정 없이 푼다.
+   */
+  { setting: 13, name: '쪼개서 더하기', icon: '🪄', art: 'add-mix', desc: '8 + 7 = 8 + 2 + 5' },
+  { setting: 14, name: '쪼개서 빼기', icon: '✂️', art: 'add-mix', desc: '15 − 7 = 15 − 5 − 2' },
 ] as const;
 
 /** 단계마다 세는 그림. 단계가 올라가면 그림 없이 숫자로만 푼다. */
@@ -104,6 +113,8 @@ const ICONS: Record<AddSetting, string> = {
   10: '🚀',
   11: '🔍',
   12: '⚡',
+  13: '🪄',
+  14: '✂️',
 };
 
 /**
@@ -125,6 +136,16 @@ export function showsIcons(setting: AddSetting): boolean {
  */
 export function usesTenFrame(setting: AddSetting): boolean {
   return setting === 4 || setting === 5 || setting === 9 || setting === 10;
+}
+
+/**
+ * 쪼개는 과정을 보여주는 단계인가.
+ *
+ * 영숙님이 정했다 — "화면에 쪼개는 과정을 보여주고, 익숙해지면 과정 없이
+ * 답만." 그래서 과정을 보여주는 단계와 안 보여주는 단계를 따로 둔다.
+ */
+export function showsBridge(setting: AddSetting): boolean {
+  return setting === 13 || setting === 14;
 }
 
 /**
@@ -255,6 +276,34 @@ export function makeAddProblem(
     return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
   }
 
+  // ⑬ 쪼개서 더하기 — 과정을 보여주는 것 말고는 ⑨와 같다.
+  if (setting === 13) {
+    const a = between(6, 9, rand);
+    const b = between(11 - a, 9, rand); // 합이 반드시 10을 넘는다
+    const answer = a + b;
+    return { a, b, answer, shape: 'add', icon, tenFrame, choices: choicesFor(answer, 20, rand) };
+  }
+
+  // ⑭ 쪼개서 빼기 — 15 − 7. 전체는 11~18, 빼는 수는 일의 자리보다 크다.
+  //
+  // 일의 자리보다 작게 빼면(15 − 3) 쪼갤 까닭이 없다. 받아내림이 일어나는
+  // 자리만 낸다.
+  if (setting === 14) {
+    const total = between(11, 18, rand);
+    const ones = total - 10;
+    const take = between(ones + 1, 9, rand);
+    const answer = total - take;
+    return {
+      a: total,
+      b: take,
+      answer,
+      shape: 'sub',
+      icon,
+      tenFrame,
+      choices: choicesFor(answer, 20, rand),
+    };
+  }
+
   // ⑪ 빈칸 채우기 — 7 + □ = 10
   //
   // 교육과정 [2수01-09] 의 자리다. 식을 거꾸로 읽어야 풀리므로 덧셈과 뺄셈이
@@ -310,7 +359,9 @@ export function makeAddSet(
   const out: AddProblem[] = [];
   for (let i = 0; i < count; i += 1) {
     const made = makeAddProblem(setting, rand);
-    const withSub = setting >= 5 && rand() < 0.34 ? toSubtraction(made, rand) : made;
+    // 13·14 는 그 자체로 꼴이 정해져 있어 섞지 않는다.
+    const mix = setting >= 5 && setting < 13 && rand() < 0.34;
+    const withSub = mix ? toSubtraction(made, rand) : made;
     out.push(withSub);
   }
   return out;
@@ -338,6 +389,11 @@ export function addHint(p: AddProblem): string {
     return `${p.a}에서 ${p.b}까지 가려면 얼마나 더 가야 할까요? 하나씩 세어 보세요.`;
   }
   if (p.shape === 'sub') {
+    // 10을 넘는 빼기는 쪼개는 길을 짚어 준다. 답은 적지 않는다.
+    if (p.a > 10) {
+      const ones = p.a - 10;
+      return `${p.a}에서 ${ones}을 먼저 빼면 10이 돼요. 거기서 얼마를 더 빼야 할까요?`;
+    }
     return `${p.a}개에서 ${p.b}개를 덜어내면 몇 개가 남을까요?`;
   }
   if (p.a === p.b) {

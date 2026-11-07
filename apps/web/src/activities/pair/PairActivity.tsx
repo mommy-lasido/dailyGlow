@@ -10,6 +10,16 @@ import {
   type PairCard,
   type PairTarget,
 } from './generate';
+import { numberOfDay, type QuizMode } from './quiz';
+import { QuizRound, type QuizAnswer } from './QuizRound';
+
+/**
+ * 놀이 네 가지.
+ *
+ * 영숙님이 짜 주었다. 넷 다 **10의 친구를 몸에 붙이는** 일인데 겨누는 자리가
+ * 조금씩 다르다 — 카드로 찾기, 빠르게 떠올리기, 식으로 보기, 한 수 파고들기.
+ */
+type PairGame = 'cards' | QuizMode;
 
 /**
  * 5·10 짝 찾기.
@@ -27,8 +37,12 @@ import {
 export function PairActivity({ onFinish }: ActivityProps) {
   const isPreReader = useProfile((s) => s.profile?.reading_level) === 'pre_reader';
 
-  /** 무엇을 만들까. 안 골랐으면 고르는 화면이 나온다. */
+  /** 무엇을 할까. 안 골랐으면 고르는 화면이 나온다. */
+  const [game, setGame] = useState<PairGame | null>(null);
+  /** 카드 짝 맞추기에서 무엇을 만들까 */
   const [target, setTarget] = useState<PairTarget | null>(null);
+  /** 오늘 파고들 수. 하루 안에는 바뀌지 않는다. */
+  const [dayNumber] = useState(() => numberOfDay());
   const [cards, setCards] = useState<PairCard[]>([]);
   /** 먼저 누른 카드. 둘째를 누르면 짝인지 본다. */
   const [first, setFirst] = useState<PairCard | null>(null);
@@ -42,6 +56,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
   const [done, setDone] = useState(false);
 
   function begin(which: PairTarget) {
+    setGame('cards');
     setTarget(which);
     setCards(makeRound(which).cards);
     setFirst(null);
@@ -62,6 +77,33 @@ export function PairActivity({ onFinish }: ActivityProps) {
       durationSec: Math.max(1, Math.round((Date.now() - startedAt) / 1000)),
       meta: { target, misses: wrongCount },
     });
+  }
+
+  /**
+   * 빠르기 재는 판이 끝났다.
+   *
+   * **점수는 빨리 맞힌 것만 센다.** 느리게 맞힌 것은 "세어서 맞힌 것" 이라
+   * 아직 손에 붙지 않았다는 뜻이다.
+   *
+   * 어느 짝에서 느렸는지를 기록에 남긴다 — 영숙님이 "3↔7 에서만 느림" 같은
+   * 것을 보고 싶어 했다.
+   */
+  function finishQuiz(list: QuizAnswer[]) {
+    spawnConfetti();
+    const slow = list.filter((a) => !a.fast).map((a) => a.pairKey);
+    onFinish({
+      totalCount: list.length,
+      correctCount: list.filter((a) => a.fast).length,
+      durationSec: Math.max(1, Math.round(list.reduce((s, a) => s + a.ms, 0) / 1000)),
+      meta: {
+        game,
+        // 느린 짝 — 리포트에서 "어디서 막히는지" 를 보는 재료다.
+        slow,
+        wrong: list.filter((a) => !a.correct).map((a) => a.pairKey),
+      },
+    });
+    setGame(null);
+    setTarget(null);
   }
 
   function tap(card: PairCard) {
@@ -98,8 +140,49 @@ export function PairActivity({ onFinish }: ActivityProps) {
     }, 700);
   }
 
-  // ── ① 무엇을 만들까 ──────────────────────────────────
-  if (target === null) {
+  // ── ① 무엇을 할까 ────────────────────────────────────
+  if (game === null) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1
+          className={`text-center font-bold text-glow-600 ${isPreReader ? 'text-4xl' : 'text-3xl'}`}
+        >
+          10의 친구
+        </h1>
+        <p className="text-center text-slate-500">
+          둘을 더해 5와 10을 만드는 연습이에요
+        </p>
+
+        {GAMES.map((g) => (
+          <button
+            key={g.key}
+            type="button"
+            data-testid="pair-game"
+            data-game={g.key}
+            onClick={() => setGame(g.key)}
+            className="min-h-touch flex items-center gap-5 rounded-3xl bg-white p-5 text-left ring-1 ring-black/5 transition-transform active:scale-95"
+          >
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-glow-100 text-3xl">
+              {g.icon}
+            </span>
+            <span className="min-w-0">
+              <span
+                className={`block font-bold text-slate-700 ${isPreReader ? 'text-2xl' : 'text-xl'}`}
+              >
+                {g.key === 'daily' ? `오늘의 숫자 — +${dayNumber}` : g.name}
+              </span>
+              <span className="block text-sm text-slate-400">
+                {g.key === 'daily' ? `${dayNumber}를 더하는 날이에요` : g.desc}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  // ── ①-1 카드 짝 맞추기는 목표를 한 번 더 고른다 ──────
+  if (game === 'cards' && target === null) {
     return (
       <div className="flex flex-col gap-4">
         <h1
@@ -133,7 +216,35 @@ export function PairActivity({ onFinish }: ActivityProps) {
             </span>
           </button>
         ))}
+
+        <Button variant="ghost" onClick={() => setGame(null)}>
+          ← 다시 고르기
+        </Button>
       </div>
+    );
+  }
+
+  // ── ①-2 빠르기를 재는 판 (친구 수 · 빈칸 · 오늘의 숫자) ──
+  if (game !== 'cards') {
+    const names: Record<QuizMode, string> = {
+      friend: '친구 수 퀴즈',
+      blank: '빈칸 채우기',
+      daily: `오늘의 숫자 — +${dayNumber}`,
+    };
+    return (
+      <QuizRound
+        setting={{
+          mode: game,
+          // 아직 못 읽는 아이는 5의 친구부터, 읽는 아이는 10의 친구부터.
+          target: isPreReader ? 5 : 10,
+          // 두 자리 수까지 넓히는 것은 읽는 아이만.
+          big: !isPreReader,
+          dayNumber,
+        }}
+        title={names[game]}
+        onQuit={() => setGame(null)}
+        onDone={(list) => finishQuiz(list)}
+      />
     );
   }
 
@@ -149,10 +260,16 @@ export function PairActivity({ onFinish }: ActivityProps) {
           {misses === 0 ? '한 번도 안 틀렸어요 ⚡' : `${misses}번 다시 골랐어요`}
         </p>
 
-        <Button size="lg" onClick={() => begin(target)}>
+        <Button size="lg" onClick={() => begin(target ?? 10)}>
           한 판 더
         </Button>
-        <Button variant="ghost" onClick={() => setTarget(null)}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setTarget(null);
+            setGame(null);
+          }}
+        >
           ← 다시 고르기
         </Button>
       </Card>
@@ -222,9 +339,23 @@ export function PairActivity({ onFinish }: ActivityProps) {
         </p>
       </Card>
 
-      <Button variant="ghost" onClick={() => setTarget(null)}>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          setTarget(null);
+          setGame(null);
+        }}
+      >
         ← 다시 고르기
       </Button>
     </div>
   );
 }
+
+/** 놀이 넷. 차례는 쉬운 것부터다. */
+const GAMES: { key: PairGame; name: string; desc: string; icon: string }[] = [
+  { key: 'cards', name: '카드 짝 맞추기', desc: '카드를 둘씩 이어 붙여요', icon: '🃏' },
+  { key: 'friend', name: '친구 수 퀴즈', desc: '빠르게 답하면 ⭐', icon: '⚡' },
+  { key: 'blank', name: '빈칸 채우기', desc: '7 + □ = 10', icon: '🔍' },
+  { key: 'daily', name: '오늘의 숫자', desc: '한 수만 파고들어요', icon: '🎯' },
+];

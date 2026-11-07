@@ -63,6 +63,15 @@ export interface Report {
   byDay: DayStat[];
   /** 자주 틀린 것 — 많이 틀린 차례로. */
   wrongTop: { label: string; count: number }[];
+  /**
+   * **어느 수의 짝에서 막히는가.** 영숙님이 바란 것이다 —
+   * "어떤 친구 수 짝에서 자주 틀리는지 (예: 3↔7에서만 느림)."
+   *
+   * 맞히기만 보면 알 수 없다. 손가락을 세어서 맞힌 아이와 바로 아는 아이가
+   * 같은 점수를 받기 때문이다. 그래서 **느린 것**을 센다 — 3초를 넘기면
+   * 아직 손에 붙지 않은 것이다.
+   */
+  slowPairs: { label: string; count: number }[];
   /** 시각별 판 수(0~23시). 언제 하는 아이인지 보는 데 쓴다. */
   byHour: number[];
 }
@@ -74,6 +83,11 @@ const KIND_NAMES: Record<string, string> = {
   choice_quiz: '문제 풀기',
   count_play: '수 세기 놀이',
   add_play: '더하기 놀이',
+  pair: '10의 친구',
+  dictation: '받아쓰기',
+  word_problem: '문장제',
+  spell: 'Spell It',
+  phonics: 'Listen and find',
   grid_drill: '100칸 계산',
   worksheet: '연습지',
   spot_letter: '틀린 글자 찾기',
@@ -82,6 +96,31 @@ const KIND_NAMES: Record<string, string> = {
 
 function titleOf(row: SessionRow): string {
   return row.lesson_title ?? KIND_NAMES[row.activity_kind] ?? row.activity_kind;
+}
+
+/**
+ * meta.slow — **느렸던 짝.**
+ *
+ * 10의 친구 놀이가 남긴다. 맞히기만으로는 손에 붙었는지 알 수 없어서,
+ * 3초를 넘긴 것을 따로 센다.
+ */
+function slowOf(meta: Record<string, unknown> | null): string[] {
+  const raw = meta?.slow;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((x): x is string => typeof x === 'string');
+}
+
+/**
+ * 짝 이름을 사람이 읽을 말로. `10:3-7` → `10의 친구 3↔7`
+ *
+ * 영숙님이 쓴 말 그대로다 — "3↔7에서만 느림".
+ */
+export function pairLabel(key: string): string {
+  const plus = key.match(/^\+(\d+)$/);
+  if (plus) return `+${plus[1]} 더하기`;
+  const pair = key.match(/^(\d+):(\d+)-(\d+)$/);
+  if (!pair) return key;
+  return `${pair[1]}의 친구 ${pair[2]}↔${pair[3]}`;
 }
 
 /** meta.wrong 은 jsonb 라 무슨 모양이든 올 수 있다. 글자 목록일 때만 쓴다. */
@@ -104,6 +143,8 @@ export function buildReport(rows: SessionRow[], from: Date, to: Date): Report {
   const byTitle = new Map<string, ActivityStat>();
   const byDay = new Map<string, DayStat>();
   const wrongCount = new Map<string, number>();
+  /** 어느 짝에서 느렸는가. 10의 친구 놀이가 남긴 기록이다. */
+  const slowCount = new Map<string, number>();
   const byHour = Array.from({ length: 24 }, () => 0);
 
   let seconds = 0;
@@ -137,6 +178,10 @@ export function buildReport(rows: SessionRow[], from: Date, to: Date): Report {
     byTitle.set(title, stat);
 
     for (const w of wrongOf(row.meta)) wrongCount.set(w, (wrongCount.get(w) ?? 0) + 1);
+    for (const key of slowOf(row.meta)) {
+      const label = pairLabel(key);
+      slowCount.set(label, (slowCount.get(label) ?? 0) + 1);
+    }
 
     const key = dayKey(when);
     const day = byDay.get(key) ?? { key, minutes: 0, rounds: 0 };
@@ -165,6 +210,10 @@ export function buildReport(rows: SessionRow[], from: Date, to: Date): Report {
       .map(([label, count]) => ({ label, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 12),
+    slowPairs: [...slowCount.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8),
     byHour,
   };
 }
