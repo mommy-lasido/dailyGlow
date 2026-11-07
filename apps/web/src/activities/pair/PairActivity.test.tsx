@@ -233,14 +233,31 @@ describe('PairActivity', () => {
     vi.useRealTimers();
   });
 
-  it('5 만들기는 주사위 눈으로 보여준다', () => {
-    // 다섯까지는 세지 않고 한눈에 들어오는 모양이 있다.
+  it('5 만들기는 다섯 칸으로 보여준다', () => {
     vi.useFakeTimers();
     renderActivity();
     start(5);
     fireEvent.pointerDown(cards()[0]!);
     act(() => vi.advanceTimersByTime(400));
-    expect(screen.getByTestId('card-picture').textContent).toMatch(/[⚀⚁⚂⚃⚄]/);
+    expect(screen.getByTestId('card-picture').children).toHaveLength(5);
+    vi.useRealTimers();
+  });
+
+  it('채운 칸은 그림, 빈칸은 점선이다', () => {
+    // 빈칸이 몇 개인지 보여야 "몇 개 모자란지" 가 드러난다.
+    vi.useFakeTimers();
+    renderActivity();
+    start(10);
+
+    const card = cards()[0]!;
+    const value = Number(card.getAttribute('data-value'));
+    fireEvent.pointerDown(card);
+    act(() => vi.advanceTimersByTime(400));
+
+    const picture = screen.getByTestId('card-picture');
+    const face = picture.getAttribute('data-face')!;
+    // 그림이 값만큼 들어 있다.
+    expect([...(picture.textContent ?? '')].join('').split(face).length - 1).toBe(value);
     vi.useRealTimers();
   });
 

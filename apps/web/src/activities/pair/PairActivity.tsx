@@ -54,6 +54,8 @@ export function PairActivity({ onFinish }: ActivityProps) {
   const [misses, setMisses] = useState(0);
   /** 지금 그림을 보고 있는 카드들 */
   const [peeked, setPeeked] = useState<string[]>([]);
+  /** 이 판에서 쓸 그림. 판마다 하나로 고른다. */
+  const [face, setFace] = useState(FACES[0]!);
   /** 꾹 누른 짝들 — 기록에 남는다. 어느 짝에서 아직 그림이 필요한지. */
   const [peekedPairs, setPeekedPairs] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState(0);
@@ -69,6 +71,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
     setMisses(0);
     setPeeked([]);
     setPeekedPairs([]);
+    setFace(FACES[Math.floor(Math.random() * FACES.length)]!);
     setStartedAt(Date.now());
     setDone(false);
   }
@@ -368,7 +371,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
                 onPointerUp={holdEnd}
                 onPointerLeave={holdEnd}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`min-h-touch flex flex-col items-center justify-center gap-1 rounded-2xl py-2 transition-all active:scale-95 ${
+                className={`flex aspect-[4/5] flex-col items-center justify-center gap-1 rounded-2xl p-2 transition-all active:scale-95 ${
                   isGone
                     ? 'bg-glow-50 opacity-25'
                     : isMissed
@@ -399,7 +402,9 @@ export function PairActivity({ onFinish }: ActivityProps) {
                 */}
                 {/* 카드에는 숫자나 그림 하나만 둔다. 안내 글자를 얹으면
                     카드가 복잡해지고, 하는 법은 아래 한 줄로 충분하다. */}
-                {showing ? <CardPicture value={card.value} target={target!} /> : null}
+                {showing ? (
+                  <CardPicture value={card.value} target={target!} face={face} />
+                ) : null}
               </button>
             );
           })}
@@ -438,44 +443,54 @@ const GAMES: { key: PairGame; name: string; desc: string; icon: string }[] = [
 /**
  * 카드에 숨어 있는 그림.
  *
- * **10 만들기는 십틀(ten frame)**이다. 7 카드의 빈칸 셋이 3 카드의 채운 칸
- * 셋과 똑같이 생겼다 — 그것이 곧 "10의 친구" 다. 흩어진 점은 세어야 알지만
- * 십틀은 보면 안다. 미국 유치원이 십틀을 쓰는 까닭이다.
+ * **채운 칸은 그림, 빈칸은 점선.** 영숙님이 "그냥 이미지로 바꿔 줘, 하트나
+ * 곰돌이나" 라고 했다. 처음에는 주사위 글자(⚀⚁⚂)를 썼는데 "그림이 너무
+ * 작다" 고 짚어 주었다 — 주사위는 그림글자가 아니라 기호라서 글꼴이 작게
+ * 그린다. 곰돌이·하트 같은 그림글자는 크게 나온다.
  *
- * **5 만들기는 주사위 눈**이다. 다섯까지는 세지 않고 한눈에 들어오는 모양이
- * 따로 있다.
+ * **다만 칸 모양(십틀)은 지킨다.** 그림을 흩어 놓으면 세어야 알지만, 칸에
+ * 넣으면 **빈칸이 몇 개인지가 그대로 보인다.** 7 카드의 빈칸 셋과 3 카드의
+ * 그림 셋이 같은 수라는 것 — 그것이 곧 "10의 친구" 다.
  */
-function CardPicture({ value, target }: { value: number; target: PairTarget }) {
-  if (target === 5) {
-    return (
-      <span
-        data-testid="card-picture"
-        className="flex h-8 w-8 items-center justify-center text-2xl leading-none"
-      >
-        {DICE[value] ?? '●'}
-      </span>
-    );
-  }
-
+function CardPicture({
+  value,
+  target,
+  face,
+}: {
+  value: number;
+  target: PairTarget;
+  /** 이 판에서 쓸 그림 */
+  face: string;
+}) {
+  const cells = target === 5 ? 5 : 10;
   return (
-    <span data-testid="card-picture" className="grid grid-cols-5 gap-[1px]">
-      {Array.from({ length: 10 }).map((_, i) => (
-        <span
-          key={i}
-          className={`h-[7px] w-[7px] rounded-[2px] ${
-            i < value ? 'bg-glow-600' : 'border border-glow-300'
-          }`}
-        />
-      ))}
+    <span
+      data-testid="card-picture"
+      data-face={face}
+      className={`grid w-full justify-items-center gap-[2px] ${
+        target === 5 ? 'grid-cols-5' : 'grid-cols-5'
+      }`}
+    >
+      {Array.from({ length: cells }).map((_, i) =>
+        i < value ? (
+          <span key={i} className="text-base leading-none sm:text-xl">
+            {face}
+          </span>
+        ) : (
+          <span
+            key={i}
+            className="h-4 w-4 rounded-full border-2 border-dashed border-glow-300 sm:h-5 sm:w-5"
+          />
+        ),
+      )}
     </span>
   );
 }
 
-/** 주사위 눈 — 다섯까지는 모양으로 한눈에 안다. */
-const DICE: Record<number, string> = {
-  1: '⚀',
-  2: '⚁',
-  3: '⚂',
-  4: '⚃',
-  5: '⚄',
-};
+/**
+ * 카드에 쓸 그림들.
+ *
+ * 판마다 하나를 골라 그 판 내내 쓴다. 한 판 안에서 그림이 섞이면 아이가
+ * 개수가 아니라 그림을 보게 된다.
+ */
+export const FACES = ['🐻', '❤️', '🍎', '⭐', '🐱', '🌼'];
