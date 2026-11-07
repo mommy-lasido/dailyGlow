@@ -56,6 +56,17 @@ export function PairActivity({ onFinish }: ActivityProps) {
   const [peeked, setPeeked] = useState<string[]>([]);
   /** 이 판에서 쓸 그림. 판마다 하나로 고른다. */
   const [face, setFace] = useState(FACES[0]!);
+  /**
+   * **한꺼번에 그림으로 보기.**
+   *
+   * 영숙님이 짚었다 — "시윤이는 어차피 그림으로 먼저 보는 게 빠른데 하나하나
+   * 의미 없이 그림으로 바꿔야 한다." 맞는 말이다. 다 볼 아이에게 열 번을
+   * 누르게 할 까닭이 없다.
+   *
+   * 한 장씩 뒤집는 것도 그대로 둔다 — 라윤이가 한두 장만 확인하고 싶을 때가
+   * 있다.
+   */
+  const [showAll, setShowAll] = useState(false);
   /** 꾹 누른 짝들 — 기록에 남는다. 어느 짝에서 아직 그림이 필요한지. */
   const [peekedPairs, setPeekedPairs] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState(0);
@@ -72,6 +83,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
     setPeeked([]);
     setPeekedPairs([]);
     setFace(FACES[Math.floor(Math.random() * FACES.length)]!);
+    setShowAll(false);
     setStartedAt(Date.now());
     setDone(false);
   }
@@ -88,8 +100,10 @@ export function PairActivity({ onFinish }: ActivityProps) {
         target,
         misses: wrongCount,
         // **어느 짝에서 아직 그림을 보는가.** 느린 짝과 같은 자리에 쌓여
-        // 리포트에서 함께 보인다 — 안 누르기 시작하면 넘어간 것이다.
-        slow: [...new Set(peekedPairs)],
+        // 리포트에서 함께 보인다 — 안 보기 시작하면 넘어간 것이다.
+        //
+        // 한꺼번에 켰으면 짝을 가릴 수 없으므로 판 하나로만 적는다.
+        slow: showAll ? [`${target}의 친구 (그림으로 봄)`] : [...new Set(peekedPairs)],
       },
     });
   }
@@ -350,12 +364,25 @@ export function PairActivity({ onFinish }: ActivityProps) {
           두 장을 눌러서 <b className="text-glow-700">{target}</b>을 만들어요
         </p>
 
+        <button
+          type="button"
+          data-testid="show-all"
+          data-on={showAll ? 'yes' : undefined}
+          onClick={() => setShowAll(!showAll)}
+          className={`min-h-touch rounded-2xl px-5 py-2 text-lg font-bold transition-transform active:scale-95 ${
+            showAll ? 'bg-glow-300 text-slate-700' : 'bg-glow-50 text-glow-700'
+          }`}
+        >
+          {showAll ? '🔢 숫자로 보기' : '🐻 그림으로 보기'}
+        </button>
+
         <div className="grid w-full grid-cols-5 gap-2">
           {cards.map((card) => {
             const isGone = gone.includes(card.id);
             const isChosen = first?.id === card.id;
             const isMissed = missed.includes(card.id);
-            const showing = peeked.includes(card.id);
+            // 스위치를 켜면 다 보이고, 끄면 한 장씩 뒤집은 것만 보인다.
+            const showing = showAll || peeked.includes(card.id);
 
             return (
               <button
@@ -415,7 +442,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
         </p>
 
         <p className="text-sm text-slate-400">
-          잘 모르겠으면 카드를 <b>꾹</b> 눌러 그림으로 바꿔 보세요
+          한 장만 보고 싶으면 그 카드를 <b>꾹</b> 눌러 보세요
         </p>
       </Card>
 

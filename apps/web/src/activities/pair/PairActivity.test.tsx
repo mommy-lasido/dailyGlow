@@ -349,4 +349,51 @@ describe('PairActivity', () => {
     choose('friend');
     expect(screen.getByTestId('quiz-question').textContent).toContain('10의 친구');
   });
+
+  it('스위치 하나로 모두 그림이 된다', () => {
+    // 영숙님이 짚었다 — "시윤이는 어차피 다 그림으로 보는데 하나하나 바꿔야
+    // 한다." 다 볼 아이에게 열 번을 누르게 할 까닭이 없다.
+    renderActivity();
+    start();
+    expect(screen.queryAllByTestId('card-picture')).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId('show-all'));
+    expect(screen.getAllByTestId('card-picture')).toHaveLength(10);
+  });
+
+  it('스위치를 다시 누르면 숫자로 돌아간다', () => {
+    renderActivity();
+    start();
+    fireEvent.click(screen.getByTestId('show-all'));
+    fireEvent.click(screen.getByTestId('show-all'));
+    expect(screen.queryAllByTestId('card-picture')).toHaveLength(0);
+  });
+
+  it('스위치를 켜도 카드를 고를 수 있다', () => {
+    // 그림으로 보는 중에도 짝을 맞춰야 한다.
+    renderActivity();
+    start();
+    fireEvent.click(screen.getByTestId('show-all'));
+
+    const list = cards();
+    const first = list[0]!;
+    const need = 10 - Number(first.getAttribute('data-value'));
+    const match = list.slice(1).find((c) => Number(c.getAttribute('data-value')) === need)!;
+
+    fireEvent.click(first);
+    fireEvent.click(match);
+    expect(cards()).toHaveLength(8);
+  });
+
+  it('한 장씩 뒤집는 것도 그대로 된다', () => {
+    // 라윤이가 한두 장만 확인하고 싶을 때가 있다.
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+
+    fireEvent.pointerDown(cards()[0]!);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getAllByTestId('card-picture')).toHaveLength(1);
+    vi.useRealTimers();
+  });
 });
