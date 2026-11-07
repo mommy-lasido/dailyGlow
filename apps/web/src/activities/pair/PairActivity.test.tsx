@@ -140,8 +140,8 @@ describe('PairActivity', () => {
     vi.useRealTimers();
   });
 
-  it('손을 떼면 그림이 사라진다', () => {
-    // 들여다본 것이지 켜 둔 것이 아니다.
+  it('손을 떼도 그림이 그대로 남는다', () => {
+    // 영숙님이 바로잡았다 — 사라지면 다른 카드와 견줄 수가 없다.
     vi.useFakeTimers();
     renderActivity();
     start();
@@ -150,8 +150,62 @@ describe('PairActivity', () => {
     fireEvent.pointerDown(card);
     act(() => vi.advanceTimersByTime(400));
     fireEvent.pointerUp(card);
+    expect(screen.getByTestId('card-picture')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('여러 장을 그림으로 바꿔 놓고 견줄 수 있다', () => {
+    // 짝을 찾으려면 둘을 같이 봐야 한다.
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+
+    for (const card of cards().slice(0, 3)) {
+      fireEvent.pointerDown(card);
+      act(() => vi.advanceTimersByTime(400));
+      fireEvent.pointerUp(card);
+    }
+    expect(screen.getAllByTestId('card-picture')).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
+  it('다시 꾹 누르면 숫자로 돌아온다', () => {
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+
+    const card = cards()[0]!;
+    for (let i = 0; i < 2; i += 1) {
+      fireEvent.pointerDown(card);
+      act(() => vi.advanceTimersByTime(400));
+      fireEvent.pointerUp(card);
+    }
     expect(screen.queryByTestId('card-picture')).not.toBeInTheDocument();
     vi.useRealTimers();
+  });
+
+  it('그림으로 바뀐 카드에는 숫자가 없다', () => {
+    // 숫자와 그림을 같이 두면 아이가 숫자만 본다.
+    vi.useFakeTimers();
+    renderActivity();
+    start(10);
+
+    const card = cards()[0]!;
+    const value = card.getAttribute('data-value')!;
+    fireEvent.pointerDown(card);
+    act(() => vi.advanceTimersByTime(400));
+    fireEvent.pointerUp(card);
+    expect(card.textContent).not.toContain(value);
+    vi.useRealTimers();
+  });
+
+  it('카드에 안내 글자를 얹지 않는다', () => {
+    // 하는 법은 아래 한 줄로 충분하다.
+    renderActivity();
+    start();
+    for (const card of cards()) {
+      expect(card.textContent).not.toContain('꾹');
+    }
   });
 
   it('짧게 누르면 그림 없이 고르기만 한다', () => {

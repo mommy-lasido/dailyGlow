@@ -119,20 +119,33 @@ export function PairActivity({ onFinish }: ActivityProps) {
   }
 
   /**
-   * 꾹 누르면 그림이 뜬다.
+   * 꾹 누르면 **그림으로 바뀐다.**
    *
-   * 짧게 누르면 고르기, **길게 누르면 그림**이다. 0.35초면 아이가 "꾹" 이라고
-   * 느끼면서도 답답하지 않다.
+   * 영숙님이 바로잡았다 — 처음에는 누르고 있는 동안만 보이게 했는데, 그러면
+   * **다른 카드와 견줄 수가 없다.** 짝을 찾으려면 둘을 같이 봐야 하는데 손을
+   * 떼는 순간 사라지니 소용이 없었다.
+   *
+   * 이제 한 번 꾹 누르면 그림으로 바뀌어 그대로 있고, 다시 꾹 누르면 숫자로
+   * 돌아간다. 아이가 보고 싶은 카드만 그림으로 뒤집어 놓고 견줄 수 있다.
+   *
+   * 0.35초면 "꾹" 이라고 느끼면서도 답답하지 않다.
    */
   const holdTimer = useRef<number | null>(null);
+  /** 방금 꾹 눌러 뒤집었는가. 그 뒤에 따라오는 누르기를 흘려보내려고 쓴다. */
+  const justFlipped = useRef(false);
 
   function holdStart(card: PairCard) {
     if (gone.includes(card.id)) return;
+    justFlipped.current = false;
     holdTimer.current = window.setTimeout(() => {
-      setPeeked((list) => (list.includes(card.id) ? list : [...list, card.id]));
-      if (target) {
-        const key = pairKeyOf(target, card.value);
-        setPeekedPairs((list) => [...list, key]);
+      justFlipped.current = true;
+      setPeeked((list) =>
+        list.includes(card.id) ? list.filter((id) => id !== card.id) : [...list, card.id],
+      );
+      // 뒤집어 본 것만 센다. 숫자로 되돌린 것은 빼지 않는다 — 한 번이라도
+      // 그림이 필요했다는 뜻이기 때문이다.
+      if (target && !peeked.includes(card.id)) {
+        setPeekedPairs((list) => [...list, pairKeyOf(target, card.value)]);
       }
     }, 350);
   }
@@ -142,11 +155,14 @@ export function PairActivity({ onFinish }: ActivityProps) {
       window.clearTimeout(holdTimer.current);
       holdTimer.current = null;
     }
-    // 손을 떼면 그림이 사라진다 — 들여다본 것이지 켜 둔 것이 아니다.
-    setPeeked([]);
   }
 
   function tap(card: PairCard) {
+    // 꾹 눌러 뒤집은 직후의 누르기는 고르기가 아니다.
+    if (justFlipped.current) {
+      justFlipped.current = false;
+      return;
+    }
     if (!target || gone.includes(card.id) || missed.length > 0) return;
 
     // 같은 카드를 다시 누르면 고른 것을 푼다.
@@ -362,9 +378,11 @@ export function PairActivity({ onFinish }: ActivityProps) {
                         : 'bg-glow-50'
                 }`}
               >
-                <span className="text-3xl font-bold leading-none text-slate-700">
-                  {card.value}
-                </span>
+                {showing ? null : (
+                  <span className="text-3xl font-bold leading-none text-slate-700">
+                    {card.value}
+                  </span>
+                )}
 
                 {/*
                   **그림은 꾹 눌러야 나온다.**
@@ -379,11 +397,9 @@ export function PairActivity({ onFinish }: ActivityProps) {
                   올릴 때를 부모가 판단할 필요가 없다 — 안 누르기 시작하면
                   넘어간 것이다.
                 */}
-                {showing ? (
-                  <CardPicture value={card.value} target={target!} />
-                ) : (
-                  <span className="text-[10px] leading-none text-glow-400">꾹</span>
-                )}
+                {/* 카드에는 숫자나 그림 하나만 둔다. 안내 글자를 얹으면
+                    카드가 복잡해지고, 하는 법은 아래 한 줄로 충분하다. */}
+                {showing ? <CardPicture value={card.value} target={target!} /> : null}
               </button>
             );
           })}
@@ -394,7 +410,7 @@ export function PairActivity({ onFinish }: ActivityProps) {
         </p>
 
         <p className="text-sm text-slate-400">
-          잘 모르겠으면 카드를 <b>꾹</b> 눌러 보세요
+          잘 모르겠으면 카드를 <b>꾹</b> 눌러 그림으로 바꿔 보세요
         </p>
       </Card>
 
