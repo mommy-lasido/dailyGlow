@@ -418,7 +418,6 @@ export function PairActivity({ onFinish }: ActivityProps) {
               >
                 {lv.name}
               </span>
-              <span className="block text-sm text-slate-400">{lv.desc}</span>
               <QuizBestLine childId={childId} quizKey={`blank:${lv.key}`} />
             </span>
           </button>
@@ -720,13 +719,13 @@ export function PairActivity({ onFinish }: ActivityProps) {
  * 5 만들기가 맨 앞에 있는 것이 이번에 바뀐 자리다. 전에는 10 만들기부터
  * 시작해서 시윤이가 들어가자마자 막혔다.
  */
-const BLANK_LEVELS: { key: BlankLevel; name: string; desc: string }[] = [
-  // 처음에는 `3 + □` 같은 식을 칸에 적었는데, 영숙님이 그림을 그려 주어 그림이
-  // 그 자리를 대신한다 — "카드로 짝맞추기랑 빈칸 채우기 두 개를 다 나눠서
-  // 작업했어."
-  { key: 'five', name: '5 만들기', desc: '3 + □ = 5' },
-  { key: 'ten', name: '10 만들기', desc: '7 + □ = 10' },
-  { key: 'big', name: '두 자리 수', desc: '27 + □ = 30' },
+const BLANK_LEVELS: { key: BlankLevel; name: string }[] = [
+  // **식은 적지 않는다.** 영숙님이 그려 준 그림 안에 이미 `24 + □ = 30` 이
+  // 들어 있어서, 글씨로 또 적으면 같은 말을 두 번 하는 꼴이었다 — "10만들기
+  // 아래에 7+□= 이거는 없애주고."
+  { key: 'five', name: '5 만들기' },
+  { key: 'ten', name: '10 만들기' },
+  { key: 'big', name: '두 자리 수' },
 ];
 
 /** 한 판의 성적. 끝난 화면에서 보여 준다. */
@@ -760,7 +759,10 @@ interface QuizResult {
  * 영숙님이 그려 준 모양이다.
  *
  *     [그림]  5 만들기
- *             🥇 42초
+ *             최고 기록 🥇 42초
+ *
+ * **무엇인지 이름을 붙인다.** 영숙님이 짚었다 — 숫자만 떠 있으면 그것이 지금
+ * 걸린 시간인지 제일 빠른 기록인지 알 수가 없다.
  *
  * **몇 초가 금메달인지는 적지 않는다.** 범위를 보여 주면 아이가 해 보기도 전에
  * 접는다. 겨눌 것은 어제의 자기 기록 하나다.
@@ -783,7 +785,7 @@ function BestLine({ childId, target }: { childId: string; target: PairTarget }) 
       data-medal={medal ?? 'none'}
       className="mt-1 block text-sm font-bold text-glow-600"
     >
-      {medal ? medalInfo(medal).icon : '⏱'} {timeText(best)}
+      최고 기록 {medal ? medalInfo(medal).icon : '⏱'} {timeText(best)}
       {withPictures ? ' (그림으로)' : ''}
     </span>
   );
@@ -800,7 +802,7 @@ function QuizBestLine({ childId, quizKey }: { childId: string; quizKey: string }
       data-medal={medal ?? 'none'}
       className="mt-1 block text-sm font-bold text-glow-600"
     >
-      {medal ? medalInfo(medal).icon : '⏱'} {timeText(best)}
+      최고 기록 {medal ? medalInfo(medal).icon : '⏱'} {timeText(best)}
     </span>
   );
 }
