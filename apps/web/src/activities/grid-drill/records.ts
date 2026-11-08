@@ -82,6 +82,41 @@ export function summarize(records: DrillRecord[]): DrillHistory {
 }
 
 /**
+ * 아이에게 보여 줄 지난 기록 몇 개.
+ *
+ * 영숙님이 내준 일이다 — **"100칸 계산을 시간 로그를 아이도 볼 수 있게 할 수
+ * 있을까? 본인이 스스로 빨라졌다는 걸 느낄 수 있게 해보고 싶어."**
+ *
+ * 그동안은 "지금까지 가장 빠른 기록 3분 20초" 한 줄뿐이었다. 그것으로는
+ * **빨라지고 있다는 것이 보이지 않는다.** 숫자 하나는 결과일 뿐이고, 줄어드는
+ * 모습은 여러 번을 나란히 놓아야 보인다.
+ *
+ * 여덟 번까지만 보여 준다. 태블릿 한 화면에 들어가야 하고, 너무 오래된 기록은
+ * 지금의 자기와 견줄 상대가 아니다.
+ */
+export const SHOWN = 8;
+
+export function recent(records: DrillRecord[], limit = SHOWN): DrillRecord[] {
+  return records.slice(-limit);
+}
+
+/**
+ * 처음보다 얼마나 빨라졌는가.
+ *
+ * **처음 잰 시간과 견준다.** 가게야마 학습법도 "첫날 잰 시간의 절반" 을 첫
+ * 목표로 삼으라고 한다. 아이가 느껴야 하는 것은 "나는 빨라지고 있다" 이지
+ * "나는 아직 2분이 아니다" 가 아니다.
+ *
+ * 두 번 넘게 한 뒤에야 말이 된다. 한 번뿐이면 견줄 것이 없다.
+ */
+export function improvement(records: DrillRecord[]): number | null {
+  if (records.length < 2) return null;
+  const first = records[0]!.durationSec;
+  const best = Math.min(...records.map((r) => r.durationSec));
+  return first > best ? first - best : null;
+}
+
+/**
  * 이번에 잰 시간이 지난 기록과 견주어 어떤가.
  *
  * 처음이면 그 사실을, 줄었으면 얼마나 줄었는지, 못 미쳤으면 최고 기록이 얼마인지

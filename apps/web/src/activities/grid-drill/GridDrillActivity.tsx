@@ -20,7 +20,15 @@ import {
   type DrillOp,
   type DrillPuzzle,
 } from './generate';
-import { compareToHistory, fetchDrillRecords, matching, summarize } from './records';
+import {
+  compareToHistory,
+  fetchDrillRecords,
+  improvement,
+  matching,
+  recent,
+  summarize,
+} from './records';
+import { TimeChart } from './TimeChart';
 import { photoGradingAvailable, readAndGrade, type PhotoResult } from './photo';
 
 /**
@@ -112,7 +120,18 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
     enabled: Boolean(profile),
     queryFn: () => fetchDrillRecords(profile!.id, lesson.id),
   });
-  const history = summarize(matching(records, op, levelId, cells));
+  const mine = matching(records, op, levelId, cells);
+  const history = summarize(mine);
+  /**
+   * 아이에게 보여 줄 지난 기록. **이번 판까지 넣어** 그린다.
+   *
+   * 창고에 기록이 닿는 데는 잠깐 걸리는데, 끝난 그 자리에서 "방금 내 막대" 가
+   * 안 보이면 빨라진 것을 느낄 수가 없다. 그래서 화면에서 먼저 붙인다.
+   */
+  const log =
+    finalSec === null
+      ? recent(mine)
+      : recent([...mine, { durationSec: finalSec, op, cells, levelId }]);
 
   useEffect(() => {
     if (!running) return;
@@ -519,6 +538,30 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
             <p className="text-sm text-slate-400">
               처음 채점에서는 {firstScore}칸이 맞았어요.
             </p>
+          ) : null}
+
+          {/*
+            **지난 기록을 막대로 보여 준다.** 영숙님이 내준 일이다 — "본인이
+            스스로 빨라졌다는 걸 느낄 수 있게 해보고 싶어."
+
+            숫자 한 줄로는 빨라지는 것이 보이지 않는다. 여러 번을 나란히 놓아야
+            줄어드는 모습이 드러난다.
+          */}
+          {log.length >= 2 ? (
+            <div className="mt-2 w-full">
+              <p className="mb-2 text-sm font-bold text-slate-500">
+                내가 빨라진 기록
+              </p>
+              <TimeChart records={log} justNow={finalSec!} />
+              {(() => {
+                const gain = improvement(log);
+                return gain !== null ? (
+                  <p data-testid="improvement" className="mt-3 font-bold text-glow-600">
+                    처음 할 때보다 {formatTime(gain)} 빨라졌어요! 🚀
+                  </p>
+                ) : null;
+              })()}
+            </div>
           ) : null}
           <div className="flex gap-3">
             <Button
