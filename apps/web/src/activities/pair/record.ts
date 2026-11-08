@@ -21,6 +21,11 @@
  *
  * 성적은 **금·은·동 메달**로 보여 준다. 영숙님이 정했다 — "시간 범위를 금, 은,
  * 동으로 정해 두고 메달을 표시하는 건 어때?"
+ *
+ * **몇 초가 금메달인지는 아이에게 알려 주지 않는다.** 영숙님이 뒤이어 정했다 —
+ * "몇초안에 해야하는지 범위는 지금처럼 공개하지 않고." 범위를 적어 두면 아이가
+ * 해 보기도 전에 "30초? 난 못 해" 하고 접는다. 겨눌 것은 **어제의 자기 기록**
+ * 하나면 넉넉하다. 메달은 끝나고 나서 받는 것이다.
  */
 
 import type { PairTarget } from './generate';
@@ -98,53 +103,10 @@ export function medalInfo(medal: Medal): { icon: string; name: string } {
 }
 
 /**
- * 다음에 겨눌 메달과 그 시간. 이미 금메달이면 null.
+ * 카드 짝 맞추기의 최고 기록은 **이 기기에** 둔다(localStorage).
  *
- * **겨눌 금이 보여야 도전이 된다.** "빨리 해 봐" 는 겨눌 데가 없다.
- */
-export function nextUp(
-  sec: number,
-  target: PairTarget,
-  withPictures: boolean,
-): { medal: Medal; sec: number } | null {
-  const g = goalsFor(target, withPictures);
-  if (sec > g.bronze) return { medal: 'bronze', sec: g.bronze };
-  if (sec > g.silver) return { medal: 'silver', sec: g.silver };
-  if (sec > g.gold) return { medal: 'gold', sec: g.gold };
-  return null;
-}
-
-/**
- * 메달마다 시간 범위를 사람이 읽을 말로.
- *
- * 영숙님이 "시간 범위를 정해 두고" 라고 한 그 범위다. 고르는 화면에 펼쳐 두면
- * 아이가 **무엇을 겨누는지 알고** 들어간다.
- */
-export function medalRanges(
-  target: PairTarget,
-  withPictures: boolean,
-): { medal: Medal; icon: string; name: string; text: string }[] {
-  const g = goalsFor(target, withPictures);
-  return [
-    { medal: 'gold', ...medalInfo('gold'), text: `${timeText(g.gold)} 안에` },
-    {
-      medal: 'silver',
-      ...medalInfo('silver'),
-      text: `${timeText(g.gold)} ~ ${timeText(g.silver)}`,
-    },
-    {
-      medal: 'bronze',
-      ...medalInfo('bronze'),
-      text: `${timeText(g.silver)} ~ ${timeText(g.bronze)}`,
-    },
-  ];
-}
-
-/**
- * 최고 기록은 **이 기기에** 둔다(localStorage).
- *
- * 창고(Supabase)에도 판마다 걸린 시간이 남지만, 끝난 자리에서 바로 "최고 기록
- * 깼어요!" 를 보여 주려면 기다릴 수가 없다. 리포트에 쓰는 기록은 창고 쪽이고,
+ * 창고(Supabase)에도 판마다 걸린 시간이 남지만, 끝난 자리에서 바로 "제일
+ * 빨랐어요!" 를 보여 주려면 기다릴 수가 없다. 리포트에 쓰는 기록은 창고 쪽이고,
  * 이것은 아이에게 보여 줄 숫자 하나다.
  *
  * **아이마다 자리를 따로 둔다.** 영숙님이 물어서 알았다 — "저 최고기록은
@@ -194,6 +156,74 @@ export function saveBest(
   if (old !== null && old <= sec) return false;
   try {
     window.localStorage.setItem(bestKey(childId, target, withPictures), String(sec));
+  } catch {
+    // 기기가 저장을 막아 두었어도 놀이는 그대로 된다.
+  }
+  return true;
+}
+
+// ── 빈칸 채우기·오늘의 숫자의 메달 ────────────────────
+//
+// 영숙님이 정했다 — "카드 짝맞추기와 빈칸채우기 모두 현재까지 제일 빠른 시간을
+// 알려주고 메달로 표시를 해주는거 어때?"
+//
+// **두 놀이를 같은 잣대로 잰다.** 처음에는 빈칸 채우기만 "바로 맞힌 개수" 로
+// 셌는데, 아이가 두 놀이를 오가며 서로 다른 점수를 보게 된다. 걸린 시간 하나로
+// 하면 어디서든 "지난번보다 빨랐나" 한 가지만 생각하면 된다.
+//
+// 느리거나 틀린 문제는 다시 나온다. 그래서 **헤맬수록 문제가 늘고 시간도 는다** —
+// 따로 벌을 주지 않아도 시간에 다 들어간다.
+
+/** 한 판(열 문제)을 푸는 데 걸리는 시간으로 매긴다. */
+export const QUIZ_GOALS: Record<string, Goals> = {
+  // 빈칸 채우기 — 단계가 올라갈수록 읽을 것이 많아 조금씩 더 준다.
+  'blank:five': { bronze: 85, silver: 60, gold: 40 },
+  'blank:ten': { bronze: 95, silver: 70, gold: 45 },
+  'blank:big': { bronze: 110, silver: 80, gold: 55 },
+  // 오늘의 숫자 — 수가 날마다 달라서 하나로 둔다.
+  daily: { bronze: 100, silver: 75, gold: 50 },
+};
+
+/** 이 놀이의 잣대. 모르는 놀이는 빈칸 채우기 10 만들기와 같게 본다. */
+export function quizGoalsFor(key: string): Goals {
+  return QUIZ_GOALS[key] ?? QUIZ_GOALS['blank:ten']!;
+}
+
+/** 걸린 시간으로 메달을 매긴다. */
+export function quizMedalOf(sec: number, key: string): Medal | null {
+  const g = quizGoalsFor(key);
+  if (sec <= g.gold) return 'gold';
+  if (sec <= g.silver) return 'silver';
+  if (sec <= g.bronze) return 'bronze';
+  return null;
+}
+
+/**
+ * 빈칸 채우기·오늘의 숫자의 최고 기록. **적은 쪽(시간)이 좋은 기록이다.**
+ *
+ * 놀이와 단계마다 따로 세고, 아이마다도 따로 센다.
+ */
+function quizKey(childId: string, key: string): string {
+  return `dailyglow.quiz.best.${childId}.${key}`;
+}
+
+export function quizBestOf(childId: string, key: string): number | null {
+  try {
+    const raw = window.localStorage.getItem(quizKey(childId, key));
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 기록을 남긴다. **더 빨랐으면 true.** 첫 판도 true 다. */
+export function quizSaveBest(childId: string, key: string, sec: number): boolean {
+  const old = quizBestOf(childId, key);
+  if (old !== null && old <= sec) return false;
+  try {
+    window.localStorage.setItem(quizKey(childId, key), String(sec));
   } catch {
     // 기기가 저장을 막아 두었어도 놀이는 그대로 된다.
   }

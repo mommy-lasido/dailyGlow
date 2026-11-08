@@ -41,20 +41,6 @@ describe('② 빈칸 채우기', () => {
     }
   });
 
-  it('5·10 단계는 그림틀을 함께 준다', () => {
-    // 식만 보여 주면 세어 볼 데가 없다. 아는 쪽을 그림으로 채워 준다.
-    const five = makeBlankProblem('five', seeded(1));
-    expect(five.frame).toEqual({ total: 5, known: 5 - five.answer });
-
-    const ten = makeBlankProblem('ten', seeded(2));
-    expect(ten.frame).toEqual({ total: 10, known: 10 - ten.answer });
-  });
-
-  it('두 자리 수 단계에는 그림틀이 없다', () => {
-    // 30칸짜리 틀은 세는 데 더 오래 걸려서 도움이 되지 않는다.
-    expect(makeBlankProblem('big', seeded(3)).frame).toBeUndefined();
-  });
-
   it('두 자리 수로 넓혀도 묻는 것은 10 만들기다', () => {
     // 27 + □ = 30 — 십의 자리는 그대로고 일의 자리만 10을 만든다.
     for (let i = 0; i < 200; i += 1) {

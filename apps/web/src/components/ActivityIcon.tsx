@@ -244,6 +244,28 @@ export const ACTIVITY_ART: Record<string, string> = {
   grid_drill: '/activity-art/grid_drill.png',
   science: '/activity-art/science.png',
   spell: '/activity-art/spell.png',
+  dictation: '/activity-art/dictation.png',
+  word_problem: '/activity-art/word_problem.png',
+  phonics: '/activity-art/listen_and_find.png',
+
+  // **5·10 만들기 안쪽까지.** 영숙님이 "카드로 짝맞추기랑 빈칸 채우기 두 개를
+  // 다 나눠서 작업했다" 고 했다 — 놀이마다 한 장이 아니라 **단계마다 한 장**씩
+  // 그려 주었다. 5를 만드는 화면과 10을 만드는 화면이 그림부터 다르면, 아직
+  // 글을 못 읽는 시윤이도 자기가 어디에 들어왔는지 안다.
+  //
+  // **짝은 짝끼리 둔다.** 아이 둘이 카드를 들고 있는 `make_*` 한 쌍과, 카드만
+  // 놓인 `card_match_*` 한 쌍이 그림결이 서로 다르다. 5와 10을 나란히 고르는
+  // 화면에서는 같은 결의 두 장이 나란히 있어야 "같은 것의 크고 작은 차이" 로
+  // 읽힌다.
+  pair: '/activity-art/card_match_5.png',
+  'pair:cards': '/activity-art/card_match_10.png',
+  'pair:cards:5': '/activity-art/make_5.png',
+  'pair:cards:10': '/activity-art/make_10.png',
+  'pair:blank': '/activity-art/fill_blank_10.png',
+  'pair:blank:five': '/activity-art/fill_blank_5.png',
+  'pair:blank:ten': '/activity-art/fill_blank_10.png',
+  'pair:blank:big': '/activity-art/fill_blank_tens.png',
+  'pair:daily': '/activity-art/daily_number.png',
 };
 
 export const ACTIVITY_ICONS: Record<string, () => JSX.Element> = {

@@ -43,9 +43,15 @@ export type QuizMode =
  *   ② **식이 추상적이다.** `7 + □ = 10` 은 세어 볼 데가 없다. 10 가르기를
  *      안다 해도 기호를 읽는 일이 하나 더 얹힌다.
  *
- * 그래서 **5부터 시작하는 단계를 앞에 두고, 5·10 단계에는 그림틀을 붙였다.**
- * 그림이 있으면 빈칸을 세어서 답을 찾을 수 있다 — 식을 읽는 법을 배우는 동안
- * 수는 눈으로 확인한다.
+ * 그래서 **5부터 시작하는 단계를 앞에 두었다.**
+ *
+ * 한때 5·10 단계에 그림틀을 함께 띄웠는데 영숙님이 걷어냈다 — "빈칸 채우기는
+ * 지금 그림이랑 숫자가 같이 나와 있는데 그림은 지워 줘. 카드 짝 맞추기는
+ * 시윤이가 주로 쓸 것 같고, 빈칸 채우기는 라윤이가 주로 사용할 것 같아."
+ *
+ * **두 놀이가 겨누는 아이가 다르다.** 세어서 찾는 자리는 카드 짝 맞추기가
+ * 맡고(거기에는 그림으로 보기 스위치가 있다), 빈칸 채우기는 식만 보고 답하는
+ * 자리로 둔다. 둘 다 그림을 주면 라윤이가 식을 읽을 일이 없어진다.
  */
 export type BlankLevel =
   /** 3 + □ = 5 — 다섯틀로 본다 */
@@ -61,13 +67,6 @@ export interface QuizProblem {
   question: string;
   answer: number;
   choices: number[];
-  /**
-   * 그림틀로 보여 줄 수 있는가. 있으면 아는 쪽을 그림으로 채워 보여 준다.
-   *
-   * 두 자리 수 단계에는 없다 — 30칸짜리 틀은 세는 데 더 오래 걸려서 도움이
-   * 되지 않는다.
-   */
-  frame?: { total: 5 | 10; known: number };
   /**
    * 이 문제가 어느 짝을 묻는가. 기록에 쓴다 — "3↔7 에서만 느리다" 를 보려면
    * 문제마다 짝의 이름이 필요하다.
@@ -145,7 +144,6 @@ export function makeBlankProblem(
       answer,
       choices: choicesFor(answer, 5, rand),
       pairKey: pairKeyOf(5, part),
-      frame: { total: 5, known: part },
       hint: '다섯 칸 가운데 빈 칸을 세어 보세요.',
     };
   }
@@ -160,7 +158,6 @@ export function makeBlankProblem(
       answer,
       choices: choicesFor(answer, 10, rand),
       pairKey: pairKeyOf(10, ones),
-      frame: { total: 10, known: ones },
       hint: '열 칸 가운데 빈 칸을 세어 보세요.',
     };
   }

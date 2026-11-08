@@ -150,9 +150,7 @@ function DictationCard({ isPreReader }: { isPreReader: boolean }) {
   return (
     <Link to="/dictation" data-testid="dictation-card">
       <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-glow-50 text-4xl">
-          🔊
-        </span>
+        <ActivityIcon id="dictation" className="h-20 w-20 shrink-0" />
         <div className="min-w-0">
           <h3 className={`font-bold text-glow-700 ${isPreReader ? 'text-3xl' : 'text-2xl'}`}>
             받아쓰기
@@ -176,9 +174,7 @@ function PairCard({ isPreReader }: { isPreReader: boolean }) {
   return (
     <Link to="/pair" data-testid="pair-card">
       <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-glow-50 text-4xl">
-          🤝
-        </span>
+        <ActivityIcon id="pair" className="h-20 w-20 shrink-0" />
         <div className="min-w-0">
           <h3 className={`font-bold text-glow-700 ${isPreReader ? 'text-3xl' : 'text-2xl'}`}>
             짝 찾기
@@ -204,9 +200,7 @@ function WordProblemCard({ grade }: { grade: string | null }) {
   return (
     <Link to="/word-problem" data-testid="word-problem-card">
       <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-glow-50 text-4xl">
-          🔍
-        </span>
+        <ActivityIcon id="word_problem" className="h-20 w-20 shrink-0" />
         <div className="min-w-0">
           <h3 className="text-2xl font-bold text-glow-700">문장제</h3>
           <p className="text-sm text-slate-500">묻는 것을 끝까지 읽어요</p>
@@ -232,9 +226,7 @@ function PhonicsCard({ isPreReader, grade }: { isPreReader: boolean; grade: stri
   return (
     <Link to="/phonics" data-testid="phonics-card">
       <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-glow-50 text-4xl">
-          🔊
-        </span>
+        <ActivityIcon id="phonics" className="h-20 w-20 shrink-0" />
         <h3 className={`min-w-0 font-bold text-glow-700 ${isPreReader ? 'text-3xl' : 'text-2xl'}`}>
           Listen and find
         </h3>

@@ -3,8 +3,9 @@ import {
   bestOf,
   goalsFor,
   medalOf,
-  medalRanges,
-  nextUp,
+  quizBestOf,
+  quizMedalOf,
+  quizSaveBest,
   saveBest,
   timeText,
 } from './record';
@@ -67,28 +68,6 @@ describe('메달', () => {
   });
 });
 
-describe('다음에 겨눌 메달', () => {
-  it('아직 못 받은 메달과 그 시간을 알려 준다', () => {
-    expect(nextUp(200, 10, false)).toEqual({ medal: 'bronze', sec: 75 });
-    expect(nextUp(70, 10, false)).toEqual({ medal: 'silver', sec: 50 });
-    expect(nextUp(45, 10, false)).toEqual({ medal: 'gold', sec: 30 });
-  });
-
-  it('금메달이면 더 겨눌 것이 없다', () => {
-    expect(nextUp(20, 10, false)).toBeNull();
-  });
-});
-
-describe('시간 범위', () => {
-  it('금·은·동 차례로 범위를 알려 준다', () => {
-    // 고르는 화면에 펼쳐 둔다. 범위를 안 보여 주면 무엇을 겨누는지 모른다.
-    const rows = medalRanges(10, false);
-    expect(rows.map((r) => r.medal)).toEqual(['gold', 'silver', 'bronze']);
-    expect(rows[0]!.text).toContain('30초');
-    expect(rows[1]!.text).toContain('50초');
-  });
-});
-
 describe('최고 기록', () => {
   it('첫 판은 기록이 된다', () => {
     expect(saveBest('rayun', 10, false, 40)).toBe(true);
@@ -124,6 +103,43 @@ describe('최고 기록', () => {
   it('5 만들기와 10 만들기도 따로 센다', () => {
     saveBest('rayun', 5, false, 18);
     expect(bestOf('rayun', 10, false)).toBeNull();
+  });
+});
+
+describe('빈칸 채우기 메달', () => {
+  // 영숙님이 정했다 — "카드 짝맞추기와 빈칸채우기 모두 현재까지 제일 빠른
+  // 시간을 알려주고 메달로 표시를 해주는거 어때?" 두 놀이를 같은 잣대로 잰다.
+
+  it('빠를수록 좋은 메달을 받는다', () => {
+    expect(quizMedalOf(40, 'blank:ten')).toBe('gold');
+    expect(quizMedalOf(60, 'blank:ten')).toBe('silver');
+    expect(quizMedalOf(90, 'blank:ten')).toBe('bronze');
+    expect(quizMedalOf(200, 'blank:ten')).toBeNull();
+  });
+
+  it('단계가 올라갈수록 금을 조금씩 더 준다', () => {
+    // 두 자리 수는 읽을 것이 많다.
+    expect(quizMedalOf(50, 'blank:five')).toBe('silver');
+    expect(quizMedalOf(50, 'blank:big')).toBe('gold');
+  });
+
+  it('모르는 놀이는 10 만들기와 같게 본다', () => {
+    expect(quizMedalOf(40, 'duis-aute')).toBe(quizMedalOf(40, 'blank:ten'));
+  });
+
+  it('더 빠른 판만 기록을 밀어낸다', () => {
+    expect(quizSaveBest('rayun', 'blank:ten', 70)).toBe(true);
+    expect(quizSaveBest('rayun', 'blank:ten', 90)).toBe(false);
+    expect(quizBestOf('rayun', 'blank:ten')).toBe(70);
+    expect(quizSaveBest('rayun', 'blank:ten', 44)).toBe(true);
+    expect(quizBestOf('rayun', 'blank:ten')).toBe(44);
+  });
+
+  it('아이마다 · 단계마다 따로 센다', () => {
+    quizSaveBest('rayun', 'blank:big', 80);
+    expect(quizBestOf('siyun', 'blank:big')).toBeNull();
+    expect(quizBestOf('rayun', 'blank:five')).toBeNull();
+    expect(quizBestOf('rayun', 'daily')).toBeNull();
   });
 });
 

@@ -354,51 +354,6 @@ describe('PairActivity', () => {
     expect(screen.getByTestId('quiz-question').textContent).toContain('= 5');
   });
 
-  it('단계 칸에는 답을 적지 않는다', () => {
-    // 영숙님이 짚었다 — "=5, =10 같은 건 빼 주고 1+네모 이렇게만 남겨 줘.
-    // 어차피 5 만들기, 10 만들기라는 제목이 있으니까."
-    renderActivity();
-    choose('blank');
-    for (const chip of screen.getAllByTestId('blank-level')) {
-      expect(chip.textContent).not.toContain('=');
-    }
-  });
-
-  it('5 단계는 그림틀을 처음부터 켜 둔다', () => {
-    // 그 단계를 고르는 아이는 아직 그림이 필요하다.
-    renderActivity();
-    chooseBlank('five');
-    expect(screen.getByTestId('number-frame').getAttribute('data-total')).toBe('5');
-  });
-
-  it('그림틀은 끌 수 있다', () => {
-    renderActivity();
-    chooseBlank('ten');
-    expect(screen.getByTestId('number-frame')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('toggle-frame'));
-    expect(screen.queryByTestId('number-frame')).not.toBeInTheDocument();
-  });
-
-  it('그림틀은 아는 쪽을 채워 보여 준다', () => {
-    // 7 + □ = 10 이면 일곱 칸이 그림이고 셋이 비어 있다. 빈칸을 세면 답이다.
-    renderActivity();
-    chooseBlank('ten');
-    const known = Number(
-      screen.getByTestId('quiz-question').textContent!.match(/(\d+) \+/)![1],
-    );
-    expect(screen.getByTestId('number-frame').getAttribute('data-value')).toBe(
-      String(known),
-    );
-    expect(screen.getAllByTestId('frame-empty')).toHaveLength(10 - known);
-  });
-
-  it('두 자리 수 단계에는 그림틀이 없다', () => {
-    renderActivity();
-    chooseBlank('big');
-    expect(screen.queryByTestId('number-frame')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('toggle-frame')).not.toBeInTheDocument();
-  });
-
   it('오늘의 숫자는 요령 카드를 띄워 둔다', () => {
     // 그 수를 하루 파고드는 날이라 요령이 늘 보여야 한다.
     renderActivity();
@@ -470,12 +425,6 @@ describe('PairActivity', () => {
     vi.useRealTimers();
   });
 
-  it('겨눌 금을 알려 준다', () => {
-    renderActivity();
-    start();
-    expect(screen.getByTestId('pair-goal').textContent).toMatch(/\d+초 안에/);
-  });
-
   it('다 찾으면 걸린 시간과 메달이 나온다', () => {
     vi.useFakeTimers();
     renderActivity();
@@ -513,16 +462,6 @@ describe('PairActivity', () => {
     act(() => vi.advanceTimersByTime(40_000));
     expect(screen.getByTestId('pair-clock').getAttribute('data-medal')).toBe('none');
     vi.useRealTimers();
-  });
-
-  it('고르는 화면에 금·은·동 시간 범위를 펼쳐 둔다', () => {
-    // 범위를 안 보여 주면 무엇을 겨누는지 모르고 하게 된다.
-    renderActivity();
-    choose('cards');
-    const rows = screen.getAllByTestId('medal-ranges')[0]!;
-    expect(rows.textContent).toContain('🥇');
-    expect(rows.textContent).toContain('🥈');
-    expect(rows.textContent).toContain('🥉');
   });
 
   it('첫 판은 최고 기록이 된다', () => {
@@ -569,15 +508,6 @@ describe('PairActivity', () => {
     vi.useRealTimers();
   });
 
-  it('그림으로 보는 판은 금을 더 넉넉히 준다', () => {
-    renderActivity();
-    start();
-    const before = screen.getByTestId('pair-goal').textContent!;
-    fireEvent.click(screen.getByTestId('show-all'));
-    const after = screen.getByTestId('pair-goal').textContent!;
-    expect(after).not.toBe(before);
-  });
-
   it('걸린 시간을 기록으로 넘긴다', () => {
     vi.useFakeTimers();
     let got: ActivityResult | null = null;
@@ -594,5 +524,109 @@ describe('PairActivity', () => {
     // 10 만들기에서 50초 안이면 은메달, 30초 안이면 금메달.
     expect(got!.meta!.medal).toBe('silver');
     vi.useRealTimers();
+  });
+
+  // ── 빈칸 채우기의 메달 ──────────────────────────────
+
+  it('빈칸 채우기를 다 풀면 성적과 메달이 나온다', () => {
+    // 영숙님이 붙이자고 했다 — "빈칸채우기도 최종스코어를 보여주고 메달을
+    // 따는걸 해보자." 전에는 아무 말 없이 고르는 화면으로 돌아갔다.
+    vi.useFakeTimers();
+    renderActivity();
+    chooseBlank('ten');
+
+    for (let i = 0; i < 20 && screen.queryByTestId('quiz-question'); i += 1) {
+      const answer = Number(
+        screen.getByTestId('quiz-question').textContent!.match(/(\d+) \+ □ = (\d+)/)!.slice(1, 3).reduce((a, b) => String(Number(b) - Number(a))),
+      );
+      const right = screen
+        .getAllByTestId('quiz-choice')
+        .find((b) => b.getAttribute('data-value') === String(answer))!;
+      fireEvent.click(right);
+      act(() => vi.advanceTimersByTime(1000));
+    }
+
+    expect(screen.getByTestId('quiz-score')).toBeInTheDocument();
+    expect(screen.getByTestId('quiz-medal')).toBeInTheDocument();
+    // 가짜 시계에서는 문제마다 0초라 전부 "바로 맞힘" 이 되어 금메달이다.
+    expect(screen.getByTestId('quiz-medal').getAttribute('data-medal')).toBe('gold');
+    vi.useRealTimers();
+  });
+
+  it('빈칸 채우기에 그림틀을 띄우지 않는다', () => {
+    // 영숙님이 걷어냈다 — "빈칸채우기는 지금 그림이랑 숫자가 같이 나와있는데
+    // 그림은 지워줘. 빈칸채우기는 라윤이가 주로 사용할 것 같아."
+    renderActivity();
+    chooseBlank('ten');
+    expect(screen.queryByTestId('number-frame')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('toggle-frame')).not.toBeInTheDocument();
+  });
+
+  // ── 영숙님이 그려 준 그림 ───────────────────────────
+
+  it('놀이와 단계마다 그림이 걸려 있다', () => {
+    // 아직 글을 못 읽는 시윤이도 자기가 어디에 들어왔는지 그림으로 안다.
+    renderActivity();
+    const games = screen.getAllByTestId('activity-icon').map((i) => i.getAttribute('data-icon'));
+    expect(games).toEqual(['pair:cards', 'pair:blank', 'pair:daily']);
+
+    choose('cards');
+    expect(
+      screen.getAllByTestId('activity-icon').map((i) => i.getAttribute('data-icon')),
+    ).toEqual(['pair:cards:5', 'pair:cards:10']);
+  });
+
+  it('빈칸 채우기 단계마다 그림이 다르다', () => {
+    renderActivity();
+    choose('blank');
+    expect(
+      screen.getAllByTestId('activity-icon').map((i) => i.getAttribute('data-icon')),
+    ).toEqual(['pair:blank:five', 'pair:blank:ten', 'pair:blank:big']);
+  });
+
+  // ── 기준은 알려 주지 않는다 ─────────────────────────
+  //
+  // 영숙님이 정했다 — "몇초안에 해야하는지 범위는 지금처럼 공개하지 않고."
+  // 범위를 적어 두면 아이가 해 보기도 전에 "30초? 난 못 해" 하고 접는다.
+
+  it('몇 초가 금메달인지 어디에도 적지 않는다', () => {
+    renderActivity();
+    start();
+    expect(screen.queryByTestId('pair-goal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('medal-ranges')).not.toBeInTheDocument();
+  });
+
+  it('끝난 자리에서도 다음 금을 알려 주지 않는다', () => {
+    vi.useFakeTimers();
+    renderActivity();
+    start();
+    act(() => vi.advanceTimersByTime(200_000));
+    clearBoard();
+
+    // 겨눌 것은 지금까지 제일 빠른 시간 하나다.
+    expect(screen.queryByText(/안에 하면/)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('고르는 자리에 메달과 제일 빠른 시간이 보인다', () => {
+    // 영숙님이 그려 준 모양이다 — [그림] 5 만들기 / 🥇 42초
+    window.localStorage.setItem('dailyglow.pair.best.u1.10.num', '28');
+    renderActivity();
+    choose('cards');
+
+    const line = screen.getByTestId('pair-best');
+    expect(line.textContent).toContain('28초');
+    expect(line.getAttribute('data-medal')).toBe('gold');
+  });
+
+  it('빈칸 채우기도 단계마다 제일 빠른 시간을 보여 준다', () => {
+    window.localStorage.setItem('dailyglow.quiz.best.u1.blank:ten', '65');
+    renderActivity();
+    choose('blank');
+
+    const lines = screen.getAllByTestId('quiz-best');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.textContent).toContain('1분 5초');
+    expect(lines[0]!.getAttribute('data-medal')).toBe('silver');
   });
 });
