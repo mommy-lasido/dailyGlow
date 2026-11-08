@@ -275,8 +275,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '낮에 보이는 달',
         body: '달은 밤에만 있는 것이 아니에요. 낮에도 하늘에 떠 있을 때가 많아요. 하늘이 환해서 잘 안 보일 뿐이에요. 하늘을 잘 살펴보면 낮에도 하얀 달을 찾을 수 있어요.',
-        // 클래스로그 『달의 모양과 표면을 알아볼까요』
-        video: { id: '-Hld5qfiXHw', seconds: 206 },
+        // Cherish_Edu — 여러 날 동안 달의 모양과 위치 관찰하기
+        video: { id: 'djVygG6OHXU', seconds: 354 },
       },
       {
         heading: '낮에 별이 보이지 않는 까닭',
@@ -298,8 +298,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '물체와 물질의 뜻',
         body: '둘레의 모든 물건은 무언가로 만들어져 있어요. 그 재료를 물질이라고 해요. 컵은 유리나 플라스틱으로, 옷은 실로, 책은 종이로 만들어졌지요. 같은 컵이라도 무엇으로 만들었느냐에 따라 깨지기도 하고 안 깨지기도 해요.',
-        // 클래스로그 — 물체는 어떤 재료로 만들어졌을까
-        video: { id: 'pKfKq0lHJAQ', seconds: 150 },
+        // 비상교육 — 물체의 기능에 따른 물질의 성질
+        video: { id: 'UrSB8zR4YOU', seconds: 161 },
         // 과학할고양 — 지우개
         videoExtra: { id: '65lBfFoYkWA', seconds: 818 },
       },
@@ -336,8 +336,8 @@ export const TOPICS: ScienceTopic[] = [
         videoExtra: { id: 'tvpWrnlL7Mk', seconds: 806 },
       },
     ],
-    // 클래스로그 『고체, 액체, 기체의 성질을 비교해 볼까요』
-    video: { id: '50J_bNNj7eo', seconds: 140 },
+    // 방위사업청 DAPA키즈 — 고체·액체·기체, 물질의 세 가지 변신
+    video: { id: 'W37Fa7atcxQ', seconds: 387 },
     // Crash Course Kids 『What's Matter?』
     videoEn: { id: 'ELchwUIlWa8', seconds: 211 },
   },
@@ -398,16 +398,16 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '땅이 바뀐다는 것',
         body: '산과 강은 늘 그대로인 것처럼 보이지요. 그런데 아주 천천히 바뀌고 있어요. 하루 이틀로는 알 수 없고, 몇백 년 몇천 년이 쌓여야 눈에 보일 만큼 달라져요.',
-        // 클래스로그 — 바위가 부서져 흙이 되는 과정
-        video: { id: 'zmiCiVFQYsA', seconds: 146 },
+        // 탑사이언스 — 풍화 작용과 토양
+        video: { id: 'Y22pfmC2aP0', seconds: 103 },
         // 과학할고양 — 모래 알갱이가 만들어진 까닭
         videoExtra: { id: 'WToGIJZHMxM', seconds: 799 },
       },
       {
         heading: '흐르는 물의 침식 작용',
         body: '물이 흐르면서 땅을 조금씩 깎아 내는 것을 침식이라고 해요. 비가 온 뒤 흙 언덕에 물길이 파인 것을 본 적 있지요? 그것이 아주 작은 침식이에요. 강물은 몇천 년 동안 같은 자리를 깎아 골짜기를 만들어요.',
-        // 클래스로그 — 흐르는 물이 지표를 깎는 모습
-        video: { id: 'BkFFiKzSwCo', seconds: 211 },
+        // 비상교육 — 흐르는 물의 작용 알아보기
+        video: { id: 'fzMXTDU564k', seconds: 118 },
       },
       {
         heading: '흐르는 물의 퇴적 작용',
@@ -428,8 +428,8 @@ export const TOPICS: ScienceTopic[] = [
         video: { id: 'dWiAqsrDGCI', seconds: 120 },
       },
     ],
-    // 클래스로그 『흐르는 물은 지표를 어떻게 변화시킬까요』
-    video: { id: 'BkFFiKzSwCo', seconds: 211 },
+    // EBS 지식 — 20억 년의 시간을 품은 그랜드 캐니언
+    video: { id: '20qr7GjWWuk', seconds: 393 },
     // SciShow Kids 『Water Made the Grand Canyon!』
     videoEn: { id: 'f-FsMRCutlI', seconds: 334 },
   },
@@ -443,8 +443,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '자석에 붙는 물질 알아보기',
         body: '자석에는 철로 만든 것만 붙어요. 못, 클립, 가위, 냉장고 문이 그렇지요. 같은 금속이라도 구리, 알루미늄, 금, 은은 붙지 않아요. 종이, 나무, 플라스틱, 유리도 붙지 않고요. 그래서 "쇠붙이는 다 붙는다" 고 하면 틀린 말이에요. 철이어야 붙어요.',
-        // 클래스로그 — 자석에 붙는 것과 붙지 않는 것
-        video: { id: 'jenhkrBuGH0', seconds: 129 },
+        // 참쌤스쿨 비주얼씽킹 — 자석에 붙는 물체와 성질
+        video: { id: 'bPt_HrwD_FE', seconds: 122 },
       },
       {
         heading: '철이 자석에 붙는 까닭',
@@ -455,8 +455,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: 'N극과 S극의 성질',
         body: '자석에는 양 끝에 N극과 S극이 있어요. 자석의 힘은 가운데보다 이 두 끝이 훨씬 세요. 클립을 막대자석에 뿌려 보면 양 끝에만 잔뜩 붙는 까닭이 이것이에요. 같은 극끼리는 서로 밀어내고, 다른 극끼리는 서로 끌어당겨요.',
-        // 클래스로그 『자석을 다른 자석에 가까이 가져가면』
-        video: { id: 'cmh5uVLBLnI', seconds: 141 },
+        // 밀크티타임 — 자석과 자석 사이에 작용하는 힘, N극과 S극
+        video: { id: 'JfbhMlRSvd4', seconds: 379 },
       },
       {
         heading: '자기장 — 닿지 않고 미치는 힘',
@@ -479,8 +479,8 @@ export const TOPICS: ScienceTopic[] = [
         videoExtra: { id: 'd4rAmX-7Xt0', seconds: 776 },
       },
     ],
-    // 클래스로그 『자석에 붙는 물체에는 어떤 것이 있을까요』
-    video: { id: 'jenhkrBuGH0', seconds: 129 },
+    // 과학나무 — 나침판의 비밀
+    video: { id: 'qZ6bLkdEhj0', seconds: 179 },
     // SciShow Kids 『Fun with Magnets!』
     videoEn: { id: 's236Q1nuWXg', seconds: 301 },
   },
@@ -492,14 +492,14 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '적응의 뜻',
         body: '오랜 세월에 걸쳐 생물의 몸과 생활 방식이 사는 곳에 알맞게 맞춰지는 것을 적응이라고 해요. 한 마리가 살면서 몸을 바꾸는 것이 아니에요. 그곳에서 살아남기 좋은 몸을 가진 것들이 살아남아 새끼를 낳으면서 여러 대에 걸쳐 조금씩 맞춰진 거예요.',
-        // 클래스로그 — 밤송이의 가시는 왜 있을까
-        video: { id: '4i2mF3Z03fY', seconds: 286 },
+        // 아꿈선 초등3분과학 — 생물은 환경에 어떻게 적응될까요
+        video: { id: '9zFJIvIQRXI', seconds: 353 },
       },
       {
         heading: '사는 곳에 맞게 달라진 몸',
         body: '사막여우는 귀가 아주 커요. 큰 귀로 몸의 열을 밖으로 내보내 더위를 견디지요. 북극여우는 반대로 귀가 작아요. 열을 빼앗기지 않으려고요. 같은 여우인데 사는 곳이 다르니 귀 모양이 달라진 거예요.',
-        // 클래스로그 『사막에는 어떤 동물이 살까요?』
-        video: { id: 'OTHmzvBozOY', seconds: 244 },
+        // YTN 사이언스 — 세상에서 가장 작은 여우 '사막여우'. 큰 귀로 체온을 조절한다
+        video: { id: 'AvdlSjKMfSw', seconds: 232 },
       },
       {
         heading: '보호색과 위장',
@@ -557,8 +557,10 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '알을 낳는 동물과 새끼를 낳는 동물',
         body: '새와 물고기와 곤충은 알을 낳아요. 개와 고양이와 사람은 새끼를 낳고요. 알을 낳는 동물은 한 번에 많이 낳는 대신 많이 돌보지 못하고, 새끼를 낳는 동물은 적게 낳는 대신 오래 돌봐요.',
-        // 클래스로그 『알을 낳는 동물의 한살이』
-        video: { id: '_nS6xkoCym8', seconds: 167 },
+        // 엉뚱박사과학TV — 알을 낳는 동물의 한살이
+        video: { id: 'wtd4W2TlYiA', seconds: 283 },
+        // 둘을 견주는 수업이라 새끼를 낳는 쪽도 함께 둔다.
+        videoExtra: { id: 'EnzYSx7Sb7A', seconds: 183 },
       },
       {
         heading: '부모에게서 물려받는 것',
@@ -573,8 +575,8 @@ export const TOPICS: ScienceTopic[] = [
         video: { id: 'b8vbiAwHJ7U', seconds: 121 },
       },
     ],
-    // 클래스로그 『배추흰나비를 기르면서 한살이 과정을 알아보려면』
-    video: { id: 'xNq1caPGn1M', seconds: 183 },
+    // 참쌤스쿨 비주얼씽킹 — 배추흰나비의 한살이
+    video: { id: 'XzUzLbo_Itk', seconds: 102 },
     // SciShow Kids 『How Does a Caterpillar Become a Butterfly?』
     videoEn: { id: 'V5RSpMQQOpw', seconds: 238 },
   },
@@ -616,8 +618,8 @@ export const TOPICS: ScienceTopic[] = [
         videoExtra: { id: 'mcNcyblO4v8', seconds: 773 },
       },
     ],
-    // 클래스로그 『날씨가 우리 생활에 주는 영향 알아보기』
-    video: { id: 'ookvVv5CKVw', seconds: 128 },
+    // 경기도학교안전공제회 — 폭염·풍수해 안전 수칙
+    video: { id: 'PghKhq1AwCY', seconds: 275 },
     // SciShow Kids 『How Do We Know When It Will Rain?』
     videoEn: { id: 'dLQ0lHpyZd8', seconds: 262 },
   },
@@ -688,8 +690,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '소리의 세기와 떨림의 크기',
         body: '크게 떨릴수록 큰 소리가 나요. 북을 세게 치면 가죽이 많이 흔들려 큰 소리가 나고, 살살 치면 조금 흔들려 작은 소리가 나지요. 이 떨림의 크기를 진폭이라고 해요.',
-        // 북 위의 좁쌀로 보는 소리의 세기와 떨림
-        video: { id: 'oxAc9nWLqrQ', seconds: 68 },
+        // 참쌤스쿨 비주얼씽킹 — 소리의 세기와 높낮이
+        video: { id: 'Ua3QKprwuCw', seconds: 124 },
       },
       {
         heading: '소리의 높낮이와 떨림의 빠르기',
@@ -725,22 +727,25 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '근육이 움직임을 만드는 방법',
         body: '뼈만 있으면 움직일 수 없어요. 뼈에 붙은 근육이 줄어들면서 뼈를 당겨야 움직여요. 그런데 근육은 당길 수만 있고 밀지는 못해요. 그래서 팔을 굽히는 근육과 펴는 근육이 짝을 이루어 붙어 있어요.',
-        // 클래스로그 — 뼈와 근육이 함께 몸을 움직이는 원리
-        video: { id: 'zPJXAL-VZ60', seconds: 249 },
+        // 지학사 티솔루션 — 뼈와 근육 모형으로 보는 움직임의 원리
+        video: { id: 'VgMqq694gPs', seconds: 209 },
       },
       {
         heading: '소화 기관이 하는 일',
         body: '음식은 입에서 잘게 씹혀 식도를 지나 위로 가요. 위에서 죽처럼 걸쭉해진 다음 작은창자로 넘어가요. 몸이 쓸 양분은 대부분 작은창자에서 빨아들이고, 큰창자에서 물을 마저 빨아들인 뒤 남은 것이 똥이 돼요.',
         // Peekaboo Kidz 『Digestive System』
         videoEn: { id: 'ZBZWgrfZFbU', seconds: 227 },
-        // 클래스로그 — 먹은 것이 몸속에서 지나는 길
-        video: { id: '2WvCdUq8EM8', seconds: 231 },
+        // 두클래스 — 소화 기관의 생김새와 하는 일
+        video: { id: 'FDY3eJR95sY', seconds: 200 },
       },
       {
         heading: '호흡 기관과 순환 기관',
         body: '숨을 들이마시면 공기가 허파로 들어가요. 허파에서 산소가 피로 옮겨 타고, 심장이 그 피를 온몸으로 밀어 보내요. 몸 구석구석이 산소를 받아 힘을 내는 거예요. 뛰고 나면 숨이 차고 심장이 빨리 뛰는 까닭이 여기 있어요.',
-        // 클래스로그 — 심장이 온몸으로 피를 보내는 방법
-        video: { id: 'tF-2QKsXjKo', seconds: 301 },
+        // 지학사 티솔루션 — 호흡 기관의 생김새와 하는 일
+        video: { id: 'QgF8JmWS7Aw', seconds: 226 },
+        // 기관이 둘이라 영상도 둘이다. 숨 쉬는 일과 피 도는 일은 따로 보아야
+        // 각각이 무슨 일을 하는지 또렷해진다.
+        videoExtra: { id: 'cMs6g4GsXlM', seconds: 196 },
       },
       {
         heading: '자극과 반응이 지나는 길',
@@ -764,8 +769,8 @@ export const TOPICS: ScienceTopic[] = [
         body: '절벽을 보면 가로로 줄무늬가 있는 곳이 있어요. 흙과 모래와 자갈이 오랜 세월 켜켜이 쌓여 굳은 것인데, 이것을 지층이라고 해요. 아래에 있는 층일수록 먼저 쌓인 것이니 더 오래된 거예요.',
         // GenerationGenius 『Rock Layers & Fossils』
         videoEn: { id: '2iYBrhg4op8', seconds: 104 },
-        // 클래스로그 『지층은 어떻게 만들어질까요?』
-        video: { id: '-x5TbhpBPIk', seconds: 179 },
+        // 참쌤스쿨 비주얼씽킹 — 퇴적암이 만들어지는 과정
+        video: { id: 'WUN9rKCqlVA', seconds: 121 },
       },
       {
         heading: '화석으로 읽는 옛 환경',
@@ -784,8 +789,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '지진이 생기는 까닭',
         body: '땅의 겉껍질은 여러 조각으로 갈라져 있고, 그 조각들이 아주 천천히 움직이고 있어요. 조각끼리 서로 밀거나 어긋날 때 힘이 쌓이다가 갑자기 툭 미끄러지는데, 그 순간 땅이 흔들려요. 이것이 지진이에요.',
-        // 클래스로그 『지진이 발생하는 까닭은 무엇일까요』
-        video: { id: '_GbQPMakVaY', seconds: 148 },
+        // 기상청 X 과학쿠키 — 어린이 지진과학교실, 지진의 원리와 지진파
+        video: { id: 'uMsnZeLLm-g', seconds: 152 },
         // SciShow Kids 『What Causes Earthquakes?』
         videoEn: { id: 'AArne-wh_Uc', seconds: 226 },
       },
@@ -796,8 +801,8 @@ export const TOPICS: ScienceTopic[] = [
         video: { id: '-H5uBoLp4CE', seconds: 172 },
       },
     ],
-    // 클래스로그 『화산이란 무엇일까요?』
-    video: { id: 'f9Yzi3tc2jI', seconds: 191 },
+    // 참쌤스쿨 비주얼씽킹 — 화산의 특징
+    video: { id: '1VTGsH1_D0U', seconds: 158 },
     // National Geographic 『Volcanoes 101』
     videoEn: { id: 'VNGUdObDoLk', seconds: 299 },
   },
@@ -811,22 +816,22 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '용해의 뜻',
         body: '설탕을 물에 넣고 저으면 눈에 보이지 않게 돼요. 이것을 용해라고 해요. 없어진 것이 아니라 아주 작은 알갱이로 나뉘어 물속에 고르게 퍼진 거예요. 그 물을 맛보면 여전히 달아요.',
-        // 클래스로그 — 물에 녹는 것과 녹지 않는 것
-        video: { id: 'ieLopc0vyDg', seconds: 236 },
+        // 밀크티타임 — 여러 가지 물질을 물에 넣으면, 설탕이 용해될 때의 변화
+        video: { id: 'IJ0zNRcmr_w', seconds: 401 },
         // 과학할고양 — 소금
         videoExtra: { id: 'BFWmBVMFPSE', seconds: 810 },
       },
       {
         heading: '용해될 때 무게의 변화',
         body: '설탕 10그램을 물 100그램에 녹이면 그 물은 110그램이 돼요. 설탕이 사라진 것 같아 보여도 무게는 그대로예요. 물질은 모습이 바뀔 뿐 없어지지 않는다는 것을 이것으로 알 수 있어요.',
-        // 클래스로그 — 녹아 사라진 설탕은 어디로 갔나
-        video: { id: '3d7dWEilkN8', seconds: 152 },
+        // 비상교육 — 각설탕이 용해되기 전과 후의 무게 비교
+        video: { id: 'SIhsqi1eyhE', seconds: 94 },
       },
       {
         heading: '혼합물과 분리 방법',
         body: '소금과 모래를 섞어도 소금은 소금이고 모래는 모래예요. 이렇게 성질이 변하지 않은 채 섞인 것을 혼합물이라고 해요. 혼합물은 다시 갈라낼 수 있어요. 체로 거르거나, 자석으로 붙이거나, 물에 녹여 걸러 내면 돼요.',
-        // 클래스로그 — 혼합물을 나누어 쓰는 일들
-        video: { id: '25NDjPgygn8', seconds: 187 },
+        // 동아출판 백점맞는과학 — 자석을 이용하여 혼합물 분리하기
+        video: { id: 'nHfmArh8lMc', seconds: 200 },
         // 과학할고양 — 마요네즈는 무엇으로 만들어졌을까
         videoExtra: { id: 'jHSNM7Lf8kY', seconds: 803 },
       },
@@ -858,8 +863,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '생산자의 뜻',
         body: '식물은 먹이를 먹지 않아요. 햇빛을 받아 스스로 양분을 만들지요. 그래서 식물을 생산자라고 불러요. 생태계에서 모든 먹이는 결국 식물에서 시작돼요.',
-        // 클래스로그 — 생물이 양분을 얻는 세 가지 방법
-        video: { id: '8ltWcbcdWQs', seconds: 169 },
+        // 과학강의맛집 — 생태계의 구성 요소: 생산자·소비자·분해자
+        video: { id: '3K8v-EZauMk', seconds: 292 },
       },
       {
         heading: '광합성이 일어나는 과정',
@@ -931,8 +936,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '지구의 물과 물 아껴 쓰기',
         body: '지구에 있는 물의 대부분은 짠 바닷물이에요. 민물은 전체의 3퍼센트도 안 되고, 그마저 대부분 남극과 북극의 얼음이에요. 우리가 실제로 쓸 수 있는 물은 아주 조금이라, 물을 아껴 써야 하는 까닭이 여기 있어요.',
-        // 클래스로그 — 내가 쓴 물이 다시 돌아오기까지
-        video: { id: 'qFOzaQzkWJc', seconds: 174 },
+        // 국립대구과학관 — 우리는 하루에 얼마나 물을 낭비하고 있을까요
+        video: { id: '0hKf6G_iJko', seconds: 257 },
       },
     ],
     // 아이클래스 『물방울 여행 - 물의 순환과정』
@@ -948,8 +953,8 @@ export const TOPICS: ScienceTopic[] = [
       {
         heading: '태양계의 뜻과 식구',
         body: '해와, 해의 힘에 이끌려 그 둘레를 도는 것들을 모두 합해 태양계라고 해요. 행성과 위성, 소행성과 혜성이 모두 태양계 식구예요. 우리가 사는 지구도 그중 하나고요.',
-        // 클래스로그 — 태양계에는 누가 사나
-        video: { id: 'HUQAIr3z0ZI', seconds: 93 },
+        // 밀크티타임 — 태양계 행성, 행성의 크기, 태양에서 행성까지의 거리
+        video: { id: 'iEWRrjjShts', seconds: 243 },
       },
       {
         heading: '여덟 행성의 차례',
