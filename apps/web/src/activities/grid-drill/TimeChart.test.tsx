@@ -4,7 +4,13 @@ import { TimeChart } from './TimeChart';
 import type { DrillRecord } from './records';
 
 function logOf(...seconds: number[]): DrillRecord[] {
-  return seconds.map((durationSec) => ({ durationSec, op: 'add', cells: 100, levelId: 1 }));
+  return seconds.map((durationSec) => ({
+    durationSec,
+    op: 'add',
+    cells: 100,
+    levelId: 1,
+    mode: 'screen' as const,
+  }));
 }
 
 function bars() {

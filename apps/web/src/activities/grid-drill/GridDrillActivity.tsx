@@ -122,8 +122,32 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
     enabled: Boolean(profile),
     queryFn: () => fetchDrillRecords(profile!.id, lesson.id),
   });
-  const mine = matching(records, op, levelId, cells);
+  /**
+   * 지금 어느 쪽 기록을 보는가.
+   *
+   * 영숙님이 물어서 갈랐다 — "종이로 푼 기록을 넣으면 그건 어떻게 합쳐져서
+   * 랭킹에 기록되는 거야?" 그 전에는 **그냥 섞였다.** 화면에서는 숫자를 눌러
+   * 넣고 종이에서는 연필로 쓰는데, 쓰는 쪽이 칸마다 몇 초씩 더 걸린다. 섞어
+   * 두면 종이로 아무리 잘해도 화면 기록을 못 깨서, 정작 연필로 하는 날만
+   * 기록이 나빠 보인다.
+   *
+   * `solve` 는 화면에서 푸는 자리, `problem` 은 종이로 풀고 시간을 재는
+   * 자리다. 각 화면이 자기 쪽 기록만 본다.
+   */
+  const mode: 'screen' | 'paper' = step === 'solve' ? 'screen' : 'paper';
+  const mine = matching(records, op, levelId, cells, mode);
   const history = summarize(mine);
+  /** 화면에 적을 이름. 무슨 기록인지 알아야 견줄 수 있다. */
+  const modeName = mode === 'paper' ? '종이' : '화면';
+  /**
+   * 종이 기록 막대. 저장을 누른 뒤에만 이번 판을 얹는다.
+   *
+   * 화면 쪽과 달리 창고에서 다시 읽어 오지 않으므로 늘 얹어도 두 번 세지
+   * 않는다.
+   */
+  const paperLog = paperSaved
+    ? recent([...mine, { durationSec: paperSec, op, cells, levelId, mode: 'paper' as const }])
+    : recent(mine);
   /**
    * 아이에게 보여 줄 지난 기록. **이번 판까지 넣어** 그린다.
    *
@@ -138,7 +162,7 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
   const log =
     finalSec === null || landed
       ? recent(mine)
-      : recent([...mine, { durationSec: finalSec, op, cells, levelId }]);
+      : recent([...mine, { durationSec: finalSec, op, cells, levelId, mode }]);
 
   useEffect(() => {
     if (!running) return;
@@ -287,7 +311,8 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
           {/* 목표 시간은 적지 않는다. 견줄 상대는 남이 아니라 어제의 자기다. */}
           {history.bestSec !== null ? (
             <p data-testid="my-record" className="text-sm text-slate-500">
-              지금까지 가장 빠른 기록 {formatTime(history.bestSec)} · {history.count}번 했어요
+              {modeName}에서 가장 빠른 기록 {formatTime(history.bestSec)} · {history.count}번
+              했어요
             </p>
           ) : null}
           <p className="text-sm text-slate-400">
@@ -321,7 +346,7 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
             {puzzle.op} {puzzle.cells}칸
             {history.bestSec !== null ? (
               <span data-testid="my-record" className="ml-3 text-lg text-slate-500">
-                내 기록 {formatTime(history.bestSec)}
+                {modeName} 기록 {formatTime(history.bestSec)}
               </span>
             ) : null}
           </h1>
@@ -465,9 +490,31 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
           </label>
 
           {paperSaved ? (
-            <p data-testid="paper-saved" className="font-bold text-glow-600">
-              기록했어요! {formatTime(paperSec)} 만에 {typed}칸 맞았어요.
-            </p>
+            <>
+              <p data-testid="paper-saved" className="font-bold text-glow-600">
+                기록했어요! {formatTime(paperSec)} 만에 {typed}칸 맞았어요.
+              </p>
+
+              {/* **종이로 한 것도 막대로 보여 준다.** 계산 연습은 종이로 하는
+                  것이 이 집의 규칙이라, 오히려 이쪽이 아이가 빨라지는 것을
+                  느껴야 하는 자리다. */}
+              {paperLog.length >= 2 ? (
+                <div className="mt-2 w-full">
+                  <p className="mb-2 text-sm font-bold text-slate-500">
+                    내가 빨라진 기록 (종이)
+                  </p>
+                  <TimeChart records={paperLog} justNow={paperSec} />
+                  {(() => {
+                    const gain = improvement(paperLog);
+                    return gain !== null ? (
+                      <p className="mt-3 font-bold text-glow-600">
+                        처음 할 때보다 {formatTime(gain)} 빨라졌어요! 🚀
+                      </p>
+                    ) : null;
+                  })()}
+                </div>
+              ) : null}
+            </>
           ) : (
             <Button
               size="lg"
@@ -518,7 +565,7 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
           </span>
           {history.bestSec !== null ? (
             <span data-testid="my-record" className="text-sm text-slate-400">
-              / 내 기록 {formatTime(history.bestSec)}
+              / {modeName} 기록 {formatTime(history.bestSec)}
             </span>
           ) : null}
         </span>
@@ -539,7 +586,7 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
               if (c.kind === 'first') return '첫 기록이에요! 다음엔 이 시간을 줄여봐요.';
               if (c.kind === 'best')
                 return `내 기록을 ${formatTime(c.deltaSec)} 이나 줄였어요! 🎉`;
-              return `가장 빠른 기록은 ${formatTime(history.bestSec!)} 이에요. 다음에 줄여봐요.`;
+              return `${modeName}에서 가장 빠른 기록은 ${formatTime(history.bestSec!)} 이에요. 다음에 줄여봐요.`;
             })()}
           </p>
           {firstScore !== null && firstScore < puzzle.cells ? (
@@ -558,7 +605,7 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
           {log.length >= 2 ? (
             <div className="mt-2 w-full">
               <p className="mb-2 text-sm font-bold text-slate-500">
-                내가 빨라진 기록
+                내가 빨라진 기록 ({modeName})
               </p>
               <TimeChart records={log} justNow={finalSec!} />
               {(() => {

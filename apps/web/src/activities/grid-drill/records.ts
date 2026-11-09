@@ -18,6 +18,14 @@ export interface DrillRecord {
   op: string;
   cells: number;
   levelId: number;
+  /**
+   * 종이에 풀었나, 화면에 풀었나.
+   *
+   * 영숙님이 물어서 알았다 — "저기에 종이로 푼 기록을 넣으면 그건 어떻게
+   * 합쳐져서 랭킹에 기록되는 거야?" 그때까지는 **그냥 섞이고 있었다.**
+   * 창고에는 mode 칸이 있는데 읽어 올 때 빠뜨렸다.
+   */
+  mode: 'screen' | 'paper';
 }
 
 /** 이 아이가 이 활동에서 남긴 기록. 오래된 것이 앞에 온다. */
@@ -27,7 +35,7 @@ export async function fetchDrillRecords(
 ): Promise<DrillRecord[]> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('duration_sec, meta')
+    .select('duration_sec, mode, meta')
     .eq('profile_id', profileId)
     .eq('lesson_id', lessonId)
     .order('created_at', { ascending: true })
@@ -44,6 +52,9 @@ export async function fetchDrillRecords(
         op: typeof meta.op === 'string' ? meta.op : '',
         cells: typeof meta.cells === 'number' ? meta.cells : 0,
         levelId: typeof meta.levelId === 'number' ? meta.levelId : 0,
+        // 옛 기록에는 mode 가 없을 수 있다. 그때는 화면으로 본다 — 종이 기록은
+        // 나중에 생긴 길이다.
+        mode: r.mode === 'paper' ? ('paper' as const) : ('screen' as const),
       };
     })
     .filter((r) => r.durationSec > 0);
@@ -54,14 +65,24 @@ export async function fetchDrillRecords(
  *
  * 덧셈 25칸과 나눗셈 100칸을 같은 줄에 놓고 견줄 수는 없다. 셈·단계·칸 수가
  * 모두 같아야 견줄 만한 기록이다.
+ *
+ * **종이와 화면도 가른다.** 영숙님이 물어서 고쳤다 — 그 전에는 섞였다.
+ * 화면에서는 숫자를 눌러 넣고 종이에서는 연필로 쓴다. 쓰는 쪽이 칸마다 몇 초씩
+ * 더 걸리므로, 섞어 두면 **종이로 아무리 잘해도 화면 기록을 못 깬다.**
+ *
+ * 그러면 일이 거꾸로 된다. 계산 연습은 종이로 하는 것이 이 집의 규칙인데,
+ * 정작 종이로 한 날은 기록이 나빠 보여서 아이가 화면만 하려 든다.
  */
 export function matching(
   records: DrillRecord[],
   op: string,
   levelId: number,
   cells: number,
+  mode: 'screen' | 'paper',
 ): DrillRecord[] {
-  return records.filter((r) => r.op === op && r.levelId === levelId && r.cells === cells);
+  return records.filter(
+    (r) => r.op === op && r.levelId === levelId && r.cells === cells && r.mode === mode,
+  );
 }
 
 export interface DrillHistory {
