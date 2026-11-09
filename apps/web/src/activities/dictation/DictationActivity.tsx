@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Card } from '@dailyglow/ui';
-import { MenuIcon } from '@/components/MenuIcon';
+import { ActivityIcon } from '@/components/ActivityIcon';
 import { spawnConfetti } from '@/lib/confetti';
 import { speak } from '@/lib/speak';
 import type { ActivityProps } from '@/activities/types';
@@ -100,7 +100,7 @@ export function DictationActivity({ lesson, onFinish }: ActivityProps) {
               onClick={() => begin(o.kind)}
               className="min-h-touch flex items-center gap-4 rounded-3xl bg-white p-5 text-left ring-1 ring-black/5 transition-transform active:scale-95"
             >
-              <MenuIcon id="worksheet" alt="" className="h-14 w-14 shrink-0" />
+              <ActivityIcon id={`dictation:${o.kind}`} className="h-14 w-14 shrink-0" />
               <span className="min-w-0">
                 <span className="block text-2xl font-bold text-glow-700">{o.label}</span>
                 <span className="block text-sm text-slate-400">{o.hint}</span>

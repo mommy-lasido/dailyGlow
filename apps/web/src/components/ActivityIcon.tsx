@@ -245,6 +245,15 @@ export const ACTIVITY_ART: Record<string, string> = {
   science: '/activity-art/science.png',
   spell: '/activity-art/spell.png',
   dictation: '/activity-art/dictation.png',
+
+  // **받아쓰기도 단계마다 한 장씩.** 넷이 모두 같은 연습지 그림을 쓰고 있어서
+  // 고르는 화면이 네 줄 똑같아 보였다. 영숙님이 네 장을 그려 주었다 — 그림
+  // 안에 각 단계가 무엇인지가 들어 있다(가·나·도 / 나무·사과 / 나는 밥을
+  // 먹어요 / 안 갔어요·되었어요).
+  'dictation:letter': '/activity-art/dictation_letter.png',
+  'dictation:word': '/activity-art/dictation_word.png',
+  'dictation:sentence': '/activity-art/dictation_sentence.png',
+  'dictation:spelling': '/activity-art/dictation_spelling.png',
   word_problem: '/activity-art/word_problem.png',
   phonics: '/activity-art/listen_and_find.png',
 

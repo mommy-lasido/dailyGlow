@@ -207,4 +207,16 @@ describe('DictationActivity', () => {
     start();
     expect(screen.getByRole('button', { name: '1번 읽어주기' })).toBeInTheDocument();
   });
+
+  it('단계마다 그림이 다르다', () => {
+    // 넷이 모두 같은 연습지 그림이라 고르는 화면이 네 줄 똑같아 보였다.
+    // 영숙님이 단계마다 한 장씩 그려 주었다.
+    renderActivity();
+
+    const kinds = screen.getAllByTestId('dictation-kind').map((b) => b.getAttribute('data-kind'));
+    const icons = screen.getAllByTestId('activity-icon').map((i) => i.getAttribute('data-icon'));
+    expect(icons).toEqual(kinds.map((k) => `dictation:${k}`));
+    // 같은 그림이 두 번 쓰이지 않는다.
+    expect(new Set(icons).size).toBe(icons.length);
+  });
 });
