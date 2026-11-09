@@ -428,7 +428,7 @@ function FindInWord({ word, letter }: { word: string; letter: string }) {
               }}
               className={`rounded-3xl px-6 py-5 text-6xl font-bold transition-transform active:scale-95 ${
                 isFound
-                  ? 'bg-glow-200 text-glow-700'
+                  ? 'bg-glow-300 text-glow-700'
                   : isMissed
                     ? 'bg-rose-100 text-rose-400'
                     : 'bg-glow-50 text-slate-700'

@@ -49,27 +49,45 @@ export function TimeChart({
         const best = r.durationSec === fastest;
         // 제일 오래 걸린 것을 꽉 찬 막대로 둔다. 너무 짧아 안 보이는 일이
         // 없도록 바닥을 둔다.
-        const width = Math.max(14, Math.round((r.durationSec / slowest) * 100));
+        const width = Math.max(8, Math.round((r.durationSec / slowest) * 100));
         const isNow = justNow !== undefined && i === records.length - 1;
 
         return (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} className="flex w-full items-center gap-2">
+            {/*
+              **시간은 막대 밖에 적는다.** 처음에는 막대 안에 넣었는데, 빨라서
+              막대가 짧아지면 글씨가 막대를 넘쳐 흘렀다. 밖에 고정 너비로 두면
+              막대가 아무리 짧아도 읽을 수 있고, 숫자들이 한 줄로 가지런히
+              서서 서로 견주기도 쉽다.
+            */}
             <span
-              data-testid="time-bar"
-              data-best={best ? 'yes' : undefined}
-              data-now={isNow ? 'yes' : undefined}
-              style={{ width: `${width}%` }}
-              className={`flex h-9 min-w-0 items-center justify-end rounded-lg px-2 text-sm font-bold tabular-nums transition-all ${
-                best
-                  ? 'bg-glow-400 text-white'
-                  : isNow
-                    ? 'bg-glow-200 text-slate-700 ring-2 ring-glow-400'
-                    : 'bg-glow-100 text-slate-500'
+              data-testid="time-label"
+              className={`w-12 shrink-0 text-right text-sm tabular-nums ${
+                best ? 'font-bold text-glow-700' : 'text-slate-400'
               }`}
             >
               {formatTime(r.durationSec)}
             </span>
-            {best ? <span className="shrink-0 text-lg">🏅</span> : null}
+
+            <span className="min-w-0 flex-1">
+              <span
+                data-testid="time-bar"
+                data-best={best ? 'yes' : undefined}
+                data-now={isNow ? 'yes' : undefined}
+                style={{ width: `${width}%` }}
+                className={`block h-8 rounded-lg transition-all ${
+                  best
+                    ? 'bg-glow-500'
+                    : isNow
+                      ? 'bg-glow-300 ring-2 ring-glow-500'
+                      : 'bg-glow-100'
+                }`}
+              />
+            </span>
+
+            {/* 자리를 늘 비워 둔다. 메달이 붙고 떨어질 때 막대가 흔들리지
+                않도록. */}
+            <span className="w-6 shrink-0 text-lg">{best ? '🏅' : ''}</span>
           </div>
         );
       })}

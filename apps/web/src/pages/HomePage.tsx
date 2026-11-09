@@ -146,7 +146,7 @@ export function HomePage() {
                 {title}
               </h2>
               {/* 들어가는 문이라는 표시. 글씨를 못 읽는 아이도 이 방향을 안다. */}
-              <span aria-hidden className="ml-auto pr-2 text-4xl text-glow-400">
+              <span aria-hidden className="ml-auto pr-2 text-4xl text-glow-300">
                 ›
               </span>
             </Card>

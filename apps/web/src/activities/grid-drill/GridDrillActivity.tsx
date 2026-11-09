@@ -70,6 +70,8 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
   const [running, setRunning] = useState(false);
   const [now, setNow] = useState(0);
   const [finalSec, setFinalSec] = useState<number | null>(null);
+  /** 끝낼 때 창고에 있던 기록 수. 이번 판이 창고에 닿았는지 가리는 데 쓴다. */
+  const countAtFinish = useRef(0);
 
   /**
    * 종이로 풀 때의 기록. 인쇄한 종이에는 앱이 손을 댈 수 없으므로, 옆에서
@@ -125,11 +127,16 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
   /**
    * 아이에게 보여 줄 지난 기록. **이번 판까지 넣어** 그린다.
    *
-   * 창고에 기록이 닿는 데는 잠깐 걸리는데, 끝난 그 자리에서 "방금 내 막대" 가
-   * 안 보이면 빨라진 것을 느낄 수가 없다. 그래서 화면에서 먼저 붙인다.
+   * 창고에 기록이 닿는 데는 1.5초쯤 걸리는데, 끝난 그 자리에서 "방금 내 막대"
+   * 가 안 보이면 빨라진 것을 느낄 수가 없다. 그래서 화면에서 먼저 붙인다.
+   *
+   * **다만 두 번 붙이면 안 된다.** 영숙님 화면에 0:49 가 두 줄로 떴다 — 창고에서
+   * 다시 읽어 온 뒤에도 내가 또 더하고 있었다. 끝낼 때 세어 둔 개수보다 늘었으면
+   * 창고 쪽이 이미 이번 판을 담고 있다는 뜻이므로, 그때는 더하지 않는다.
    */
+  const landed = finalSec !== null && mine.length > countAtFinish.current;
   const log =
-    finalSec === null
+    finalSec === null || landed
       ? recent(mine)
       : recent([...mine, { durationSec: finalSec, op, cells, levelId }]);
 
@@ -197,6 +204,7 @@ export function GridDrillActivity({ lesson, onFinish }: ActivityProps) {
     const sec = startedAt.current
       ? Math.max(1, Math.round((Date.now() - startedAt.current) / 1000))
       : 1;
+    countAtFinish.current = mine.length;
     setFinalSec(sec);
     setRunning(false);
     spawnConfetti();
