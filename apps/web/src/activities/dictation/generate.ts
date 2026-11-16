@@ -24,6 +24,7 @@ import { decompose } from '@dailyglow/utils';
 import { SPELLING_ITEMS } from '@/activities/spelling/content';
 import { filledSentence } from '@/activities/spelling/generate';
 import { buildSentences, buildSpellingSentences } from './sentences';
+import { hasHint, sayWith } from './hintWords';
 
 /**
  * 받아쓰기로 낼 수 있는 갈래.
@@ -194,6 +195,16 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
  *
  * 한 글자짜리에서만 본다. 낱말과 문장은 앞뒤 말이 있어 갈라 들린다.
  */
+/**
+ * @deprecated 낱말을 붙여 불러 주면서 쓸 일이 없어졌다.
+ *
+ * 전에는 헷갈리는 글자를 **아예 안 내는** 것으로 막으려 했다. 그래도 절반밖에
+ * 못 맞혔다 — 뺄 수 있는 것을 다 빼도 남은 것끼리 또 헷갈렸기 때문이다.
+ * 소리를 가려내는 대신 **낱말을 붙여 못 박는** 쪽이 맞았다(./hintWords.ts).
+ *
+ * 함수는 테스트가 붙잡고 있어 남겨 둔다. 다른 데서 같은 문제를 만나면 참고가
+ * 된다.
+ */
 export function soundsAlike(a: string, b: string): boolean {
   if (a === b) return true;
   if ([...a].length !== 1 || [...b].length !== 1) return false;
@@ -254,23 +265,6 @@ export function soundsMushy(text: string): boolean {
   return HARSH.includes(parts.lead) && GLIDE.includes(parts.vowel);
 }
 
-/**
- * 헷갈리는 짝이 **한 장에 같이 들어가지 않게** 고른다.
- *
- * 나란히 놓지 않는 것으로는 모자란다. 한 장을 통째로 받아쓰는 동안 아이는
- * 번호를 오가며 듣기 때문에, 떨어져 있어도 같은 장에 있으면 헷갈린다.
- */
-function pickDistinct(source: SheetRow[], count: number, rand: () => number): SheetRow[] {
-  const picked: SheetRow[] = [];
-  for (const row of shuffle(source, rand)) {
-    if (picked.length >= count) break;
-    // 기계가 뭉개는 글자는 아예 내지 않는다 — 들어도 쓸 수가 없다.
-    if (soundsMushy(row.text)) continue;
-    if (picked.some((p) => soundsAlike(p.text, row.text))) continue;
-    picked.push(row);
-  }
-  return picked;
-}
 
 /**
  * 받아쓰기 한 장.
@@ -285,14 +279,7 @@ export function makeDictation(
 ): SheetRow[] {
   const source = sourceOf(kind, stage, rand);
   const count = Math.min(countFor(kind), source.length);
-
-  // 글자 한 자짜리만 소리가 겹칠 수 있다. 낱말·문장은 앞뒤 말이 있어 갈라 들린다.
-  if (kind !== 'letter') return shuffle(source, rand).slice(0, count);
-
-  const picked = pickDistinct(source, count, rand);
-  // 헷갈리지 않는 것만 모으다 모자라면 있는 만큼만 낸다 — 억지로 채우면
-  // 헷갈리는 짝을 도로 넣는 셈이다.
-  return picked;
+  return shuffle(source, rand).slice(0, count);
 }
 
 /**
@@ -303,6 +290,27 @@ export function makeDictation(
  */
 function sourceOf(kind: DictationKind, stage: number, rand: () => number): SheetRow[] {
   if (kind === 'spelling') return spellingSentences(rand);
+
+  /**
+   * **글자는 낱말을 붙여 불러 준다** — "가방의 가".
+   *
+   * 영숙님이 짚었다 — "조 죠 가 갸 이런 것들이 다 헷갈리네. 실제로 절반 정도
+   * 정답률." 글자 한 자만 읽어 주면 ㅏ/ㅑ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ 네 짝이 갈라지지
+   * 않는다. 열 자 가운데 여덟이 짝이니 반반 찍어 60점쯤이 나온다.
+   *
+   * 그래서 **낱말을 앞에 붙인다.** 교실에서 하는 그대로다. 헷갈릴 자리가
+   * 없어지면서도 듣고 쓰는 일은 그대로 남는다.
+   *
+   * 낱말을 못 붙이는 글자(댜·뎌·됴 같은, 쓰이는 말이 없는 글자)는 **받아쓰기에
+   * 내지 않는다.** 불러 줄 방법이 없기 때문이다. 읽기 연습지와 글자 배우기에는
+   * 그대로 다 나온다 — 거기서는 눈으로 보니 헷갈릴 일이 없다.
+   */
+  if (kind === 'letter') {
+    return sourceFor('letter', stage)
+      .filter((r) => hasHint(r.text))
+      .map((r) => ({ text: r.text, sound: sayWith(r.text) }));
+  }
+
   if (kind !== 'sentence') return sourceFor(kind, stage);
 
   const out = [...sourceFor('sentence', stage)];

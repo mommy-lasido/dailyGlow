@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HINT_WORDS } from './hintWords';
 import {
   countFor,
   DICTATION_OPTIONS,
@@ -127,17 +128,51 @@ describe('makeDictation', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('소리가 헷갈리는 글자가 한 장에 같이 나오지 않는다', () => {
-    // 영숙님이 시윤이와 해 보고 알려주었다 — "야 냐 인지 야 야 인지 소리가
-    // 비슷하게 들리는 게 연달아 나와서 나도 헷갈린다." 어른이 헷갈리면
-    // 아이는 맞힐 방법이 없다.
-    for (let i = 0; i < 300; i += 1) {
-      const rows = makeDictation('letter', 22);
-      for (let a = 0; a < rows.length; a += 1) {
-        for (let b = a + 1; b < rows.length; b += 1) {
-          expect(soundsAlike(rows[a]!.text, rows[b]!.text)).toBe(false);
-        }
+  // ── 글자는 낱말을 붙여 불러 준다 ────────────────────
+  //
+  // 영숙님이 짚었다 — "조 죠 가 갸 이런 것들이 다 헷갈리네. 실제로 절반 정도
+  // 정답률." 글자 한 자만 읽으면 ㅏ/ㅑ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ 가 갈라지지 않는다.
+  //
+  // 전에는 헷갈리는 글자를 **빼는** 것으로 막으려 했지만 그래도 절반이었다.
+  // 이제 낱말을 붙여 못 박는다 — "가방의 가".
+
+  it('글자는 낱말을 붙여서 불러 준다', () => {
+    for (let i = 0; i < 100; i += 1) {
+      for (const row of makeDictation('letter', 22)) {
+        expect(row.sound).toBe(`${HINT_WORDS[row.text]}의 ${row.text}`);
+        // 쓰는 것은 글자 한 자다. 낱말을 쓰라는 것이 아니다.
+        expect(row.text).toHaveLength(1);
       }
+    }
+  });
+
+  it('헷갈리던 짝도 이제 그대로 낸다', () => {
+    // 빼는 대신 낱말로 가르므로 더는 숨길 까닭이 없다. 오히려 짝이 둘 다
+    // 나와야 아이가 찍지 않고 듣는다.
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i += 1) {
+      for (const row of makeDictation('letter', 35)) seen.add(row.text);
+    }
+    for (const letter of ['가', '갸', '거', '겨', '고', '교', '구', '규']) {
+      expect(seen.has(letter)).toBe(true);
+    }
+  });
+
+  it('불러 줄 낱말이 없는 글자는 내지 않는다', () => {
+    // 댜·뎌·됴 같은 글자는 쓰이는 말이 없어서 불러 줄 방법이 없다. 읽기
+    // 연습지에는 그대로 나온다 — 거기서는 눈으로 보니 헷갈릴 일이 없다.
+    for (let i = 0; i < 200; i += 1) {
+      for (const row of makeDictation('letter', 35)) {
+        expect(HINT_WORDS[row.text]).toBeTruthy();
+      }
+    }
+  });
+
+  it('붙이는 낱말은 그 글자로 시작한다', () => {
+    // "사과의 과" 처럼 낱말 가운데 글자를 가리키면 아이가 어디를 말하는지
+    // 찾아야 해서 더 어려워진다.
+    for (const [letter, word] of Object.entries(HINT_WORDS)) {
+      expect(word.startsWith(letter)).toBe(true);
     }
   });
 });
@@ -190,14 +225,6 @@ describe('soundsMushy', () => {
   it('낱말·문장에서는 따지지 않는다', () => {
     // 앞뒤 말이 있어 또렷이 들린다.
     expect(soundsMushy('튜브')).toBe(false);
-  });
-
-  it('뭉개지는 글자는 받아쓰기에 나오지 않는다', () => {
-    for (let i = 0; i < 200; i += 1) {
-      for (const row of makeDictation('letter', 35)) {
-        expect(soundsMushy(row.text)).toBe(false);
-      }
-    }
   });
 
   it('어색한 문장은 받아쓰기에 내지 않는다', () => {
