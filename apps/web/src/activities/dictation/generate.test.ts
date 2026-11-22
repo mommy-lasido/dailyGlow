@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HINT_WORDS } from './hintWords';
+import { sourceFor } from '@/activities/worksheet/generate';
 import {
   countFor,
   DICTATION_OPTIONS,
@@ -139,9 +140,25 @@ describe('makeDictation', () => {
   it('글자는 낱말을 붙여서 불러 준다', () => {
     for (let i = 0; i < 100; i += 1) {
       for (const row of makeDictation('letter', 22)) {
-        expect(row.sound).toBe(`${HINT_WORDS[row.text]}의 ${row.text}`);
+        expect(row.sound).toMatch(new RegExp(`^.+의 ${row.text}$`));
         // 쓰는 것은 글자 한 자다. 낱말을 쓰라는 것이 아니다.
         expect(row.text).toHaveLength(1);
+      }
+    }
+  });
+
+  it('아이가 이미 배운 낱말을 먼저 쓴다', () => {
+    // 영숙님이 짚었다 — "모르는 단어가 나오면 그 단어가 뭔지부터 설명해야 해서
+    // 아이가 배워야 하는 게 추가되어서 조금 어려워하더라고."
+    //
+    // 낱말 읽기에서 이미 배운 말이면 설명할 일이 없다.
+    const learned = new Set(sourceFor('word', 22).map((r) => r.text));
+    for (let i = 0; i < 200; i += 1) {
+      for (const row of makeDictation('letter', 22)) {
+        const word = row.sound.replace(`의 ${row.text}`, '');
+        // 배운 낱말로 덮을 수 있는 글자인데 엉뚱한 말을 붙이면 안 된다.
+        const fromLessons = [...learned].some((w) => w.length > 1 && w.startsWith(row.text));
+        if (fromLessons) expect(learned.has(word)).toBe(true);
       }
     }
   });

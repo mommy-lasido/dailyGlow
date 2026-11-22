@@ -306,9 +306,12 @@ function sourceOf(kind: DictationKind, stage: number, rand: () => number): Sheet
    * 그대로 다 나온다 — 거기서는 눈으로 보니 헷갈릴 일이 없다.
    */
   if (kind === 'letter') {
+    // 그 아이가 여기까지 배운 낱말들. 이 가운데 쓸 수 있는 것이 있으면 그것을
+    // 먼저 쓴다 — 설명할 일이 없는 말이기 때문이다.
+    const learned = sourceFor('word', stage).map((r) => r.text);
     return sourceFor('letter', stage)
-      .filter((r) => hasHint(r.text))
-      .map((r) => ({ text: r.text, sound: sayWith(r.text) }));
+      .filter((r) => hasHint(r.text, learned))
+      .map((r) => ({ text: r.text, sound: sayWith(r.text, learned) }));
   }
 
   if (kind !== 'sentence') return sourceFor(kind, stage);
