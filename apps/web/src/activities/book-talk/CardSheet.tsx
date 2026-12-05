@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { TALK_CARDS, TALK_LEVELS } from './content';
+import { cardNo } from './generate';
 import './book-talk.css';
 
 /**
@@ -50,7 +51,7 @@ export function CardSheet({ onBack }: { onBack: () => void }) {
               aria-pressed={only === lv.level}
               onClick={() => setOnly(lv.level)}
             >
-              ★{lv.level}
+              {'★'.repeat(lv.level)}
             </button>
           ))}
         </span>
@@ -71,7 +72,9 @@ export function CardSheet({ onBack }: { onBack: () => void }) {
 
       <div className="sheet" data-testid="card-sheet">
         {cards.map((c, i) => (
-          <PaperCard key={`${c.level}-${i}`} no={i + 1} level={c.level} q={c.q} />
+          // 번호는 그 단계 안의 차례다 — 화면 카드에 찍히는 번호와 같아야
+          // 아이가 "아까 그 카드" 를 알아본다.
+          <PaperCard key={`${c.level}-${i}`} no={cardNo(c)} level={c.level} q={c.q} />
         ))}
         {[0, 1, 2].map((i) => (
           <PaperCard key={`mine-${i}`} mine />
@@ -104,10 +107,10 @@ function PaperCard({
         {mine ? null : (
           <span className="no">
             No. {String(no).padStart(2, '0')}{' '}
-            <em>
-              {'★'.repeat(level ?? 0)}
-              {'☆'.repeat(Math.max(0, 5 - (level ?? 0)))}
-            </em>
+            <em>{'★'.repeat(level ?? 0)}</em>
+            <span style={{ opacity: 0.35 }}>
+              {'★'.repeat(Math.max(0, 5 - (level ?? 0)))}
+            </span>
           </span>
         )}
       </div>

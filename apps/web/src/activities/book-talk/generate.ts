@@ -30,6 +30,17 @@ export function cardId(card: TalkCard): string {
   return `t${TALK_CARDS.indexOf(card)}`;
 }
 
+/**
+ * 카드에 적힌 번호 — **그 단계 안에서 몇 번째인가.**
+ *
+ * 영숙님 원본은 덱 안의 차례를 No. 01 처럼 적었다. 여기서는 덱 대신 단계로
+ * 묶으므로 단계 안의 차례를 쓴다. 종이 카드에 찍히는 번호와 같아야 아이가
+ * "이거 아까 그 카드네" 를 알아본다.
+ */
+export function cardNo(card: TalkCard): number {
+  return poolOf(card.level).indexOf(card) + 1;
+}
+
 /** 이 단계에서 낼 수 있는 카드들. */
 export function poolOf(level: number): TalkCard[] {
   return TALK_CARDS.filter((c) => c.level === level);

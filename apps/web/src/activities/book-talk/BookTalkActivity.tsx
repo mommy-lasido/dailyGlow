@@ -5,7 +5,7 @@ import { canSpeak, speakEnglish } from '@/lib/speak';
 import { useProfile } from '@/stores/profile';
 import type { ActivityProps } from '@/activities/types';
 import { readRate, STARTERS, TALK_LEVELS, type TalkCard } from './content';
-import { cardId, drawCard, freshOf, poolOf, startLevel } from './generate';
+import { cardId, cardNo, drawCard, freshOf, poolOf, startLevel } from './generate';
 import { photoReadingAvailable, readWriting } from './photo';
 import { BookJournal } from './BookJournal';
 import { CardSheet } from './CardSheet';
@@ -166,10 +166,6 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
     );
   }
 
-  /** 켜 둔 단계가 무슨 뜻인지. 칩을 누르면 이 줄이 따라 바뀐다. */
-  const levelNote = TALK_LEVELS.filter((l) => levels.includes(l.level))
-    .map((l) => `★${l.level} ${l.name} — ${l.about}`)
-    .join('   ·   ');
 
   const starters = card ? (STARTERS[card.level] ?? []) : [];
   /** 기초 카드(별 1~2)는 해 색. 영숙님이 덱을 그렇게 갈라 두었다. */
@@ -190,7 +186,9 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
           placeholder="Write the book title"
           autoComplete="off"
         />
-        <div className="stars" role="group" aria-label="Choose card levels">
+        {/* **단계는 줄을 바꿔 아래로.** 영숙님이 정했다 — 책 제목과 한 줄에
+            붙어 있으면 칸이 좁아 칩이 짓눌린다. */}
+        <div className="levelRow stars" role="group" aria-label="Choose card levels">
           <span className="f" style={{ marginRight: 4 }}>
             Level
           </span>
@@ -202,23 +200,16 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
               data-testid="talk-level"
               data-level={lv.level}
               aria-pressed={levels.includes(lv.level)}
+              aria-label={`${lv.level} star`}
               onClick={() => toggleLevel(lv.level)}
             >
-              ★{lv.level}
+              {/* 원본 그대로 별을 그 수만큼 찍는다 — ★, ★★, ★★★… */}
+              {'★'.repeat(lv.level)}
             </button>
           ))}
         </div>
       </div>
 
-      {/*
-        **단계 설명은 켜 둔 것만 한 줄로.** 영숙님이 좋은 방법을 물어서 이렇게
-        골랐다 — 다섯 줄을 늘 펼쳐 두면 화면이 설명으로 덮이고, 따로 열어 보게
-        하면 아무도 안 연다. 칩을 누르면 이 줄이 바로 바뀌므로 눌러 보는 동안
-        다섯 가지를 다 읽게 된다.
-      */}
-      <p className="levelNote" data-testid="level-note">
-        {levelNote}
-      </p>
 
       {/* ── 카드 ───────────────────────────────────── */}
       <div className="stage">
@@ -233,9 +224,13 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
             <div className={`face front${sunny ? ' s' : ''}`}>
               <div className="row">
                 <span className="badge">Book Talk</span>
-                <span className="stars f">
-                  {'★'.repeat(card?.level ?? 0)}
-                  {'☆'.repeat(Math.max(0, 5 - (card?.level ?? 0)))}
+                <span
+                  className="stars"
+                  aria-label={card ? `Level: ${card.level} stars` : undefined}
+                >
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star key={n} on={n <= (card?.level ?? 0)} sunny={sunny} />
+                  ))}
                 </span>
               </div>
               <div className="q" data-testid="talk-question">
@@ -243,7 +238,7 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
               </div>
               <div className="row">
                 <span className="f" style={{ fontFamily: 'Fredoka', fontWeight: 700 }}>
-                  {left} left
+                  {card ? `No. ${String(cardNo(card)).padStart(2, '0')}` : ''}
                 </span>
                 {card && canSpeak() ? (
                   <button
@@ -387,6 +382,31 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * 별 하나. **영숙님 원본의 SVG 그대로다.**
+ *
+ * 글자 ★ 는 글꼴마다 모양과 크기가 달라 다섯 개를 나란히 놓으면 들쭉날쭉해
+ * 보인다. 원본은 그래서 직접 그린 별을 썼다. 채운 별은 카드 색으로 칠하고,
+ * 안 채운 별은 테두리만 남긴다.
+ */
+function Star({ on, sunny }: { on: boolean; sunny: boolean }) {
+  const color = sunny ? '#C46F00' : '#5B3CC4';
+  return (
+    <svg
+      aria-hidden="true"
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill={on ? color : 'none'}
+      stroke={color}
+      strokeWidth="2"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z" />
+    </svg>
   );
 }
 
