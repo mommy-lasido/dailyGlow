@@ -42,7 +42,6 @@ describe('DictationActivity', () => {
   it('아이 단계에 맞는 갈래만 보여준다', () => {
     renderActivity(5);
     const kinds = screen.getAllByTestId('dictation-kind').map((b) => b.getAttribute('data-kind'));
-    expect(kinds).toContain('letter');
     expect(kinds).toContain('word');
     expect(kinds).not.toContain('sentence');
   });
@@ -100,16 +99,6 @@ describe('DictationActivity', () => {
     expect(screen.queryByTestId('print-answer')).not.toBeInTheDocument();
     // 인쇄 단추는 받아쓰기 종이 것 하나뿐이다.
     expect(screen.getAllByRole('button', { name: /인쇄/ })).toHaveLength(1);
-  });
-
-  it('한 글자가 답이면 네모 칸도 하나다', () => {
-    // 칸의 수가 곧 힌트다. 한 글자인데 칸이 둘이면 두 글자인 줄 안다.
-    renderActivity(22);
-    start('letter');
-    for (const row of screen.getAllByTestId('dictation-row')) {
-      // 번호 단추 하나 + 네모 칸 하나.
-      expect(row.querySelectorAll('span.block').length).toBeLessThanOrEqual(1);
-    }
   });
 
   it('다 썼다고 하면 그때 답안지가 나온다', () => {

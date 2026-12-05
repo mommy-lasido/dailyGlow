@@ -20,11 +20,9 @@ import {
   sourceFor,
   SHEET_OPTIONS,
 } from '@/activities/worksheet/generate';
-import { decompose } from '@dailyglow/utils';
 import { SPELLING_ITEMS } from '@/activities/spelling/content';
 import { filledSentence } from '@/activities/spelling/generate';
 import { buildSentences, buildSpellingSentences } from './sentences';
-import { hasHint, sayWith } from './hintWords';
 
 /**
  * 받아쓰기로 낼 수 있는 갈래.
@@ -32,7 +30,7 @@ import { hasHint, sayWith } from './hintWords';
  * 앞의 셋은 한글 35단계 자료를 쓴다 — 시윤이 자리다.
  * **`spelling` 은 맞춤법 탐험대 자료를 쓴다 — 라윤이 자리다.**
  */
-export type DictationKind = Extract<SheetKind, 'letter' | 'word' | 'sentence'> | 'spelling';
+export type DictationKind = Extract<SheetKind, 'word' | 'sentence'> | 'spelling';
 
 export interface DictationOption {
   kind: DictationKind;
@@ -52,11 +50,28 @@ export interface DictationOption {
  * 'ㄱ' 한 글자다. 소리와 쓸 것이 어긋나서 받아쓰기가 되지 않는다. 낱자는
  * 쓰기 연습지에서 따라 쓰는 것으로 익힌다.
  *
- * 그래서 **글자 하나부터** 시작한다 — 영숙님이 말한 "진짜 기초" 자리다.
+ * ## 글자 하나는 받아쓰기로 내지 않는다
+ *
+ * 한동안 '가 갸 거 겨' 를 한 자씩 불러 주는 갈래를 두었다. 영숙님이 걷어냈다 —
+ * **"그냥 가갸거겨 같은 단순 자음모음은 빼자. 그냥 단어로 받아쓰기를 시작하는
+ * 걸로 하자."**
+ *
+ * 그 전에 두 번 고쳐 보았다. 처음에는 헷갈리는 글자를 안 내는 것으로 막았는데
+ * 정답률이 절반이었다. 다음에는 낱말을 붙여 불러 주었는데("가방의 가"), 이번에는
+ * 그 낱말을 모르면 **낱말 뜻부터 가르쳐야 했다** — 영숙님 말로 "아이가 배워야
+ * 하는 게 추가되어서 조금 어려워하더라고."
+ *
+ * 두 번 다 같은 자리에서 걸렸다. **글자 하나는 소리만으로 가릴 수가 없다.**
+ * ㅏ/ㅑ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ 가 귀로는 갈라지지 않아서, 무엇을 덧붙이든 그
+ * 덧붙인 것이 새 짐이 된다.
+ *
+ * **그리고 빼도 잃는 것이 없다.** '나무' 를 받아쓰면 나와 무를 둘 다 쓴다.
+ * 글자는 낱말 안에서 저절로 연습된다. 눈으로 보고 익히는 일은 글자 배우기와
+ * 읽기 연습지가 그대로 맡는다.
  */
 export const DICTATION_OPTIONS: DictationOption[] = [
-  { kind: 'letter', label: '글자 받아쓰기', minStage: 2, hint: '가 · 나 · 도' },
-  { kind: 'word', label: '낱말 받아쓰기', minStage: 5, hint: '나무 · 학교' },
+  // **낱말부터 시작한다.** 3단계면 오이·우유·여우처럼 받아쓸 낱말이 생긴다.
+  { kind: 'word', label: '낱말 받아쓰기', minStage: 3, hint: '나무 · 학교' },
   { kind: 'sentence', label: '문장 받아쓰기', minStage: 14, hint: '나는 밥을 먹어요' },
   /**
    * **맞춤법·띄어쓰기 받아쓰기 — 라윤이 자리.**
@@ -195,75 +210,7 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
  *
  * 한 글자짜리에서만 본다. 낱말과 문장은 앞뒤 말이 있어 갈라 들린다.
  */
-/**
- * @deprecated 낱말을 붙여 불러 주면서 쓸 일이 없어졌다.
- *
- * 전에는 헷갈리는 글자를 **아예 안 내는** 것으로 막으려 했다. 그래도 절반밖에
- * 못 맞혔다 — 뺄 수 있는 것을 다 빼도 남은 것끼리 또 헷갈렸기 때문이다.
- * 소리를 가려내는 대신 **낱말을 붙여 못 박는** 쪽이 맞았다(./hintWords.ts).
- *
- * 함수는 테스트가 붙잡고 있어 남겨 둔다. 다른 데서 같은 문제를 만나면 참고가
- * 된다.
- */
-export function soundsAlike(a: string, b: string): boolean {
-  if (a === b) return true;
-  if ([...a].length !== 1 || [...b].length !== 1) return false;
 
-  const x = decompose(a);
-  const y = decompose(b);
-  if (!x || !y) return false;
-  // 받침이 다르면 또렷이 갈린다.
-  if (x.tail !== y.tail) return false;
-
-  // ① 가운뎃소리가 같은데 첫소리가 ㅇ·ㄴ·ㅁ 처럼 울리는 소리끼리면 헷갈린다.
-  const SOFT = ['ㅇ', 'ㄴ', 'ㅁ', 'ㄹ'];
-  if (x.vowel === y.vowel && SOFT.includes(x.lead) && SOFT.includes(y.lead)) return true;
-
-  // ② 첫소리가 같은데 모음이 반모음 짝이면 헷갈린다 — 아/야, 어/여, 오/요, 우/유.
-  const PAIRS: [string, string][] = [
-    ['ㅏ', 'ㅑ'],
-    ['ㅓ', 'ㅕ'],
-    ['ㅗ', 'ㅛ'],
-    ['ㅜ', 'ㅠ'],
-    ['ㅐ', 'ㅒ'],
-    ['ㅔ', 'ㅖ'],
-  ];
-  if (x.lead === y.lead) {
-    for (const [p, q] of PAIRS) {
-      if ((x.vowel === p && y.vowel === q) || (x.vowel === q && y.vowel === p)) return true;
-    }
-  }
-
-  return false;
-}
-
-/**
- * **기계 목소리가 뭉개는 글자인가.**
- *
- * 영숙님이 짚었다 — "튜 퍄 펴 같은 글자를 목소리에 따라서 좀 뭉개지는 경향이
- * 있는 것 같아."
- *
- * 맞는 말이다. 기계 목소리는 글자 하나를 따로 읽을 때 **반모음(ㅑㅕㅛㅠ)과
- * 거센소리(ㅊㅋㅌㅍ)가 겹치면** 소리가 흐려진다. 사람이 읽으면 또렷한데
- * 기계는 그렇지 못하다.
- *
- * 들어도 쓸 수 없는 글자를 내면 **받아쓰기가 성립하지 않는다.** 아이가 틀려도
- * 아이 탓이 아니다. 그래서 아예 내지 않는다.
- *
- * 낱말·문장에서는 따지지 않는다 — 앞뒤 말이 있어 또렷이 들린다.
- */
-export function soundsMushy(text: string): boolean {
-  if ([...text].length !== 1) return false;
-  const parts = decompose(text);
-  if (!parts) return false;
-
-  /** 숨을 거세게 내는 소리. 기계가 짧게 끊어 읽어 뭉개진다. */
-  const HARSH = ['ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-  /** 반모음이 앞에 붙은 모음. 짧게 지나가 잘 안 들린다. */
-  const GLIDE = ['ㅑ', 'ㅕ', 'ㅛ', 'ㅠ', 'ㅒ', 'ㅖ'];
-
-  return HARSH.includes(parts.lead) && GLIDE.includes(parts.vowel);
-}
 
 
 /**
@@ -291,28 +238,6 @@ export function makeDictation(
 function sourceOf(kind: DictationKind, stage: number, rand: () => number): SheetRow[] {
   if (kind === 'spelling') return spellingSentences(rand);
 
-  /**
-   * **글자는 낱말을 붙여 불러 준다** — "가방의 가".
-   *
-   * 영숙님이 짚었다 — "조 죠 가 갸 이런 것들이 다 헷갈리네. 실제로 절반 정도
-   * 정답률." 글자 한 자만 읽어 주면 ㅏ/ㅑ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ 네 짝이 갈라지지
-   * 않는다. 열 자 가운데 여덟이 짝이니 반반 찍어 60점쯤이 나온다.
-   *
-   * 그래서 **낱말을 앞에 붙인다.** 교실에서 하는 그대로다. 헷갈릴 자리가
-   * 없어지면서도 듣고 쓰는 일은 그대로 남는다.
-   *
-   * 낱말을 못 붙이는 글자(댜·뎌·됴 같은, 쓰이는 말이 없는 글자)는 **받아쓰기에
-   * 내지 않는다.** 불러 줄 방법이 없기 때문이다. 읽기 연습지와 글자 배우기에는
-   * 그대로 다 나온다 — 거기서는 눈으로 보니 헷갈릴 일이 없다.
-   */
-  if (kind === 'letter') {
-    // 그 아이가 여기까지 배운 낱말들. 이 가운데 쓸 수 있는 것이 있으면 그것을
-    // 먼저 쓴다 — 설명할 일이 없는 말이기 때문이다.
-    const learned = sourceFor('word', stage).map((r) => r.text);
-    return sourceFor('letter', stage)
-      .filter((r) => hasHint(r.text, learned))
-      .map((r) => ({ text: r.text, sound: sayWith(r.text, learned) }));
-  }
 
   if (kind !== 'sentence') return sourceFor(kind, stage);
 
