@@ -189,9 +189,7 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
         {/* **단계는 줄을 바꿔 아래로.** 영숙님이 정했다 — 책 제목과 한 줄에
             붙어 있으면 칸이 좁아 칩이 짓눌린다. */}
         <div className="levelRow stars" role="group" aria-label="Choose card levels">
-          <span className="f" style={{ marginRight: 4 }}>
-            Level
-          </span>
+          <span className="f">Level</span>
           {TALK_LEVELS.map((lv) => (
             <button
               key={lv.level}
