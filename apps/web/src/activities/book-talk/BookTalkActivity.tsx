@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, Card } from '@dailyglow/ui';
 import { spawnConfetti } from '@/lib/confetti';
 import { canSpeak, speakEnglish } from '@/lib/speak';
@@ -6,6 +7,8 @@ import { useProfile } from '@/stores/profile';
 import type { ActivityProps } from '@/activities/types';
 import { readRate, STARTERS, TALK_LEVELS, type TalkCard } from './content';
 import { bookKey, cardId, drawCard, freshOf, poolOf, startLevel } from './generate';
+import { photoReadingAvailable, readWriting } from './photo';
+import { BookJournal } from './BookJournal';
 
 /**
  * Book Talk — 읽은 책을 두고 **영어로 묻고 답한다.**
@@ -46,6 +49,18 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
   /** 이 책으로 이미 답한 카드들. 같은 질문을 두 번 내지 않으려고 센다. */
   const [done, setDone] = useState<string[]>([]);
   const startedAt = useRef(Date.now());
+  /** 일기장을 펼쳤는가 */
+  const [reading, setReading] = useState(false);
+  /** 사진을 읽는 중인가 */
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  /** 사진 읽기를 쓸 수 있는가. 열쇠가 없으면 단추를 아예 감춘다. */
+  const { data: photoReady = false } = useQuery({
+    queryKey: ['book-talk-photo-available'],
+    queryFn: photoReadingAvailable,
+  });
 
   // 책을 바꾸면 그 책으로 한 것을 다시 읽어 온다.
   useEffect(() => {
@@ -60,6 +75,33 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
     setCard(next);
     setAnswer('');
     if (next) speakEnglish(next.q, readRate(level));
+  }
+
+  /**
+   * 공책 사진을 글자로 받아 온다.
+   *
+   * **받아 온 글을 바로 저장하지 않는다.** 답 칸에 넣어 두면 라윤이가 보고
+   * 고칠 수 있다 — AI 가 글씨를 잘못 읽었을 수 있는데 그대로 저장하면 쓰지
+   * 않은 글이 자기 글로 남는다.
+   *
+   * 철자는 고쳐 오지 않는다. 서버 쪽이 "틀린 그대로" 를 못 박아 두었다.
+   */
+  async function readPhoto(file: File) {
+    setPhotoBusy(true);
+    setPhotoError('');
+    try {
+      const text = await readWriting(file);
+      if (text.trim() === '') {
+        setPhotoError('글씨를 찾지 못했어요. 더 밝은 곳에서 다시 찍어볼까요?');
+        return;
+      }
+      // 이미 쓴 것이 있으면 뒤에 잇는다. 지워 버리면 아이가 놀란다.
+      setAnswer((before) => (before.trim() === '' ? text : `${before}\n${text}`));
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : '사진을 읽지 못했어요.');
+    } finally {
+      setPhotoBusy(false);
+    }
   }
 
   function save() {
@@ -90,6 +132,9 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
     setCard(null);
     setAnswer('');
   }
+
+  // ── 일기장 ───────────────────────────────────────────
+  if (reading) return <BookJournal onBack={() => setReading(false)} />;
 
   // ── ① 책과 단계 고르기 ───────────────────────────────
   if (!card) {
@@ -152,6 +197,11 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
 
         <Button size="lg" disabled={book.trim() === ''} onClick={draw}>
           🃏 Pick a card
+        </Button>
+
+        {/* 쌓인 답을 책처럼 넘겨 보는 자리. 영숙님이 바란 것이다. */}
+        <Button variant="ghost" data-testid="open-journal" onClick={() => setReading(true)}>
+          📖 My Book
         </Button>
 
         {saved > 0 ? (
@@ -228,6 +278,44 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
           }
           className="w-full rounded-2xl bg-glow-50 p-4 text-lg text-slate-700 outline-none focus:ring-2 focus:ring-glow-300"
         />
+
+        {/*
+          **공책에 쓴 것을 사진으로.** 라윤이는 쓰기 연습을 겸해 공책에 답을
+          쓴다. 찍어 올리면 글자로 옮겨 와 답 칸에 들어간다 — 고쳐 오지 않고
+          쓴 그대로다.
+
+          열쇠가 없으면 단추가 아예 안 보인다.
+        */}
+        {photoReady && mode === 'write' ? (
+          <div className="flex flex-col gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              data-testid="photo-input"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void readPhoto(file);
+                e.target.value = '';
+              }}
+            />
+            <Button
+              variant="ghost"
+              data-testid="photo-button"
+              disabled={photoBusy}
+              onClick={() => fileInput.current?.click()}
+            >
+              {photoBusy ? 'Reading your writing…' : '📷 I wrote it in my notebook'}
+            </Button>
+            {photoError ? (
+              <p data-testid="photo-error" className="text-sm text-rose-400">
+                {photoError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* 말문 틔우기 — 답을 알려 주지 않고 시작만 거들어 준다. */}
         <div className="flex flex-col gap-1">

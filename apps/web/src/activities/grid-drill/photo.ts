@@ -7,7 +7,10 @@
  * 틀렸다고 하게 된다.
  */
 
+import { fileToBase64 } from '@/lib/photo';
 import { answerAt, type DrillPuzzle } from './generate';
+
+export { fileToBase64 };
 
 const ENDPOINT = '/api/read-sheet';
 
@@ -24,19 +27,6 @@ export async function photoGradingAvailable(): Promise<boolean> {
   }
 }
 
-/** 사진 파일을 base64 로. data: 접두어는 뗀다. */
-export function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('사진을 여는 데 실패했어요.'));
-    reader.onload = () => {
-      const result = String(reader.result);
-      const comma = result.indexOf(',');
-      resolve(comma >= 0 ? result.slice(comma + 1) : result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export interface PhotoResult {
   /** 아이가 칸마다 적은 것, 읽은 그대로 */
