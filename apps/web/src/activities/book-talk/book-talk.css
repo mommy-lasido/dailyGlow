@@ -1,0 +1,536 @@
+/*
+ * Book Talk 의 모양 — **영숙님이 만든 앱의 CSS 그대로.**
+ *
+ * 영숙님이 정했다 — "프린트 카드도 내가 올린 파일을 그대로 적용해줘,
+ * 글씨체/배경 등 모두 적용해서. 왜냐하면 이걸로 지금 아이들이 실제로
+ * 학교놀이를 하거나 써보는걸 해봤는데 **새로 적응하게 하기 싫어서** 그래,
+ * 기존의 퀄리티가 나쁜 편도 아니었고."
+ *
+ * 그래서 Tailwind 로 비슷하게 흉내 내지 않고 **원본 CSS 를 그대로 옮겼다.**
+ * 색·글씨·모서리·그림자·뒤집히는 동작까지 같다. 아이들이 쓰던 화면이 그대로
+ * 데일리글로우 안으로 들어온 셈이다.
+ *
+ * 밖으로 새지 않게 `.bt` 안에서만 먹도록 묶었다. 앱의 다른 화면은 그대로
+ * 나눔고딕을 쓴다.
+ *
+ * 색과 글씨의 뜻(영숙님이 파일 맨 위에 적어 둔 그대로):
+ *   보라 #5B3CC4 — 도전 카드    해 #FFC23D — 기초 카드
+ *   초록 #1F8A63 — 저장·엄마    글씨 Fredoka + Jua
+ */
+
+.bt {
+  --pu: #5b3cc4;
+  --puL: #f6f3ff;
+  --ye: #ffc23d;
+  --yeD: #8a5a00;
+  --yeL: #fff9e6;
+  --gr: #1f8a63;
+  --bg: #ffffff;
+  --ink: #221a45;
+  --soft: #6a6385;
+  --line: #e7e3f5;
+  --panel: #f7f5ff;
+
+  font: 17px/1.55 'Gowun Dodum', 'Fredoka', sans-serif;
+  color: var(--ink);
+  display: grid;
+  gap: 18px;
+}
+
+.bt h1,
+.bt h2,
+.bt h3,
+.bt button,
+.bt .f {
+  font-family: Jua, Fredoka, sans-serif;
+  font-weight: 400;
+}
+
+.bt button {
+  font-size: 17px;
+  cursor: pointer;
+  border: 0;
+  border-radius: 16px;
+  min-height: 48px;
+  padding: 0 20px;
+  color: inherit;
+  background: var(--panel);
+}
+
+.bt button:focus-visible,
+.bt textarea:focus-visible,
+.bt input:focus-visible {
+  outline: 3px solid var(--ye);
+  outline-offset: 2px;
+}
+
+/* ── 머리줄: 책 제목과 단계 ───────────────────────── */
+
+.bt .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 14px 16px;
+}
+.bt .bar label {
+  font-family: Jua, sans-serif;
+}
+.bt .bar input {
+  flex: 1 1 220px;
+  font: 16px 'Gowun Dodum', sans-serif;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.bt .stars {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.bt .chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  font-family: Fredoka, sans-serif;
+  font-weight: 600;
+  color: var(--soft);
+}
+.bt .chip[aria-pressed='true'] {
+  border-color: var(--pu);
+  background: var(--pu);
+  color: #fff;
+}
+
+/*
+ * 단계가 무슨 뜻인지 적는 줄.
+ *
+ * 영숙님이 물었다 — "단 레벨에 대한 설명을 따로 볼 수 있도록 아래쪽에 작게
+ * 주석 표시처럼 하던지… 좋은 방법을 추천해 줘."
+ *
+ * 다섯 줄을 늘 펼쳐 두면 고르는 화면이 설명으로 덮인다. 그래서 **지금 켜 둔
+ * 단계만** 한 줄로 적는다. 아이가 칩을 누르면 그 자리에서 바뀌므로, 누르면서
+ * 다섯 가지를 다 읽게 된다 — 따로 열어 보는 곳을 만들 까닭이 없다.
+ */
+.bt .levelNote {
+  margin: 0;
+  font: 15px 'Gowun Dodum', sans-serif;
+  color: var(--soft);
+  padding: 0 4px;
+}
+
+/* ── 카드 ─────────────────────────────────────────── */
+
+.bt .stage {
+  display: grid;
+  place-items: center;
+  padding: 6px 0;
+}
+.bt .deck {
+  width: min(100%, 460px);
+  aspect-ratio: 7 / 5;
+  perspective: 1400px;
+}
+.bt .flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transform-style: preserve-3d;
+}
+.bt .flip.open {
+  transform: rotateY(180deg);
+}
+.bt .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow: 0 14px 30px rgba(40, 20, 110, 0.18);
+}
+
+/* 카드 뒷면 — 보라 바탕에 동그라미 무늬. 영숙님 그라디언트 그대로다. */
+.bt .back {
+  background: var(--pu);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background-image: radial-gradient(
+      circle at 20% 25%,
+      rgba(255, 194, 61, 0.9) 0 9px,
+      transparent 10px
+    ),
+    radial-gradient(circle at 78% 70%, rgba(255, 255, 255, 0.25) 0 26px, transparent 27px),
+    radial-gradient(circle at 85% 18%, rgba(255, 255, 255, 0.18) 0 14px, transparent 15px),
+    radial-gradient(circle at 12% 82%, rgba(255, 194, 61, 0.6) 0 18px, transparent 19px);
+}
+.bt .back > div {
+  text-align: center;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.bt .back b {
+  display: block;
+  font: 700 clamp(34px, 8vw, 46px) / 1.1 Fredoka, sans-serif;
+  letter-spacing: 0.5px;
+}
+.bt .back span {
+  display: block;
+  font: 600 clamp(20px, 5vw, 26px) Fredoka, sans-serif;
+  opacity: 0.92;
+}
+
+.bt .front {
+  transform: rotateY(180deg);
+  border: 4px solid var(--pu);
+  background: var(--puL);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+}
+/* 기초 카드(별 1~2)는 해 색. 영숙님이 덱을 그렇게 갈라 두었다. */
+.bt .front.s {
+  border-color: var(--ye);
+  background: var(--yeL);
+}
+.bt .front .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bt .badge {
+  background: var(--pu);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 14px;
+  font: 400 16px Jua, sans-serif;
+}
+.bt .front.s .badge {
+  background: var(--ye);
+  color: #3d2a00;
+}
+.bt .q {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: 600 clamp(21px, 4.4vw, 29px) / 1.3 Fredoka, sans-serif;
+  text-wrap: balance;
+  padding: 8px 4px;
+}
+.bt .front.s .q {
+  font-size: clamp(24px, 5.2vw, 34px);
+}
+.bt .say {
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+}
+
+/* ── 단추 ─────────────────────────────────────────── */
+
+.bt .go {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.bt .big {
+  background: var(--ye);
+  color: #3d2a00;
+  font-size: 22px;
+  min-height: 60px;
+  padding: 0 34px;
+  border-radius: 999px;
+  box-shadow: 0 5px 0 #c98f12;
+}
+.bt .big:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #c98f12;
+}
+.bt .ghost {
+  background: var(--panel);
+}
+.bt .msg {
+  text-align: center;
+  color: var(--soft);
+  margin: 0;
+}
+
+/* ── 답 쓰는 자리 ─────────────────────────────────── */
+
+.bt .ans {
+  background: var(--panel);
+  border-radius: 24px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.bt .tabs {
+  display: flex;
+  gap: 8px;
+}
+.bt .tabs button {
+  flex: 1;
+  background: var(--bg);
+  border: 2px solid var(--line);
+}
+.bt .tabs button[aria-selected='true'] {
+  border-color: var(--gr);
+  background: var(--gr);
+  color: #fff;
+}
+.bt .starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bt .starters span {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font: 600 15px Fredoka, sans-serif;
+  background: var(--bg);
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  color: var(--soft);
+}
+.bt textarea {
+  width: 100%;
+  min-height: 150px;
+  font: 600 19px/1.5 Fredoka, 'Gowun Dodum', sans-serif;
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  resize: vertical;
+}
+.bt .save {
+  background: var(--gr);
+  color: #fff;
+  font-size: 20px;
+  min-height: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt *,
+  .bt *::before,
+  .bt *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+ * 인쇄물 — 영숙님이 쓰던 PDF 그대로
+ *
+ * "프린트 카드도 내가 올린 파일을 그대로 적용해줘, 글씨체/배경 등 모두
+ * 적용해서." 종이 카드와 쓰기 종이 둘 다 영숙님이 이미 뽑아 아이들에게 주고
+ * 있던 것이라, 모양이 달라지면 아이가 새로 적응해야 한다.
+ * ══════════════════════════════════════════════════════ */
+
+/* ── 질문 카드 ───────────────────────────────────── */
+
+.bt .sheet {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+/* 카드 한 장. PDF 처럼 점선으로 잘라 쓴다. */
+.bt .pcard {
+  aspect-ratio: 7 / 5;
+  border-radius: 20px;
+  border: 3px solid var(--pu);
+  background: var(--puL);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  break-inside: avoid;
+}
+/* 기초 카드(별 1~2)는 해 색. */
+.bt .pcard.s {
+  border-color: var(--ye);
+  background: var(--yeL);
+}
+/* 자기 질문 카드는 초록. 엄마 색과 같다 — 영숙님 PDF 그대로. */
+.bt .pcard.mine {
+  border-color: var(--gr);
+  background: var(--grL, #f0faf5);
+}
+
+.bt .pcard .prow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bt .pcard .badge {
+  font-size: 13px;
+  padding: 3px 11px;
+}
+.bt .pcard.mine .badge {
+  background: var(--gr);
+  color: #fff;
+}
+.bt .pcard .no {
+  font: 700 13px Fredoka, sans-serif;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.bt .pcard .no em {
+  font-style: normal;
+  color: var(--pu);
+}
+.bt .pcard.s .no em {
+  color: var(--yeD);
+}
+.bt .pcard .pq {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: 600 clamp(14px, 2.2vw, 19px) / 1.3 Fredoka, sans-serif;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.bt .pcard.mine .pq {
+  font: 400 16px Jua, sans-serif;
+  color: #14603f;
+  align-self: start;
+  padding-top: 4px;
+}
+.bt .pcard .mineLines {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 6px;
+}
+.bt .pcard .mineLines span {
+  display: block;
+  border-bottom: 1.5px solid #9ed3ba;
+}
+
+/* ── 쓰기 종이 ───────────────────────────────────── */
+
+.bt .wsheet {
+  background: #fff;
+  color: var(--ink);
+  display: grid;
+  gap: 18px;
+  padding: 4px;
+}
+.bt .wsheet h2 {
+  margin: 0 0 2px;
+  font: 400 30px Jua, sans-serif;
+  color: var(--pu);
+  border-bottom: 3px solid var(--pu);
+  padding-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bt .wrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+.bt .wfield {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1 1 200px;
+}
+.bt .wfield > b {
+  font: 400 17px Jua, sans-serif;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bt .wfield > span {
+  flex: 1;
+  min-width: 90px;
+  border-bottom: 1.5px solid #b9b3d6;
+  min-height: 26px;
+  font: 16px 'Gowun Dodum', sans-serif;
+}
+
+/* 물음 칸 — PDF 처럼 보라 테두리 둥근 상자 */
+.bt .wq {
+  border: 2.5px solid var(--pu);
+  border-radius: 18px;
+  padding: 14px 18px 10px;
+  display: grid;
+  gap: 10px;
+}
+.bt .wq .wqh {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bt .wq b {
+  font: 400 20px Jua, sans-serif;
+  color: var(--pu);
+}
+.bt .wq small {
+  font: 15px 'Gowun Dodum', sans-serif;
+  color: var(--soft);
+}
+.bt .wq .qtext {
+  font: 600 18px/1.4 Fredoka, sans-serif;
+  color: var(--ink);
+  margin: 0;
+}
+
+.bt .wa > b {
+  display: block;
+  font: 400 20px Jua, sans-serif;
+  color: var(--pu);
+  margin-bottom: 6px;
+}
+/* 쓸 줄. 아이 손글씨가 들어갈 만큼 띄운다. */
+.bt .wline {
+  display: block;
+  border-bottom: 1.5px solid #cdc8e4;
+  height: 38px;
+}
+.bt .wq .wline {
+  height: 30px;
+  border-color: #c9bdf0;
+}
+
+/* ── 종이에서만 ──────────────────────────────────── */
+
+@media print {
+  .bt .noprint {
+    display: none !important;
+  }
+  .bt .pcard,
+  .bt .wsheet {
+    box-shadow: none;
+  }
+  .bt .sheet {
+    gap: 0;
+  }
+  .bt .pcard {
+    margin: 4px;
+  }
+}

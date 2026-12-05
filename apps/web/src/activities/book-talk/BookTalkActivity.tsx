@@ -1,123 +1,142 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card } from '@dailyglow/ui';
 import { spawnConfetti } from '@/lib/confetti';
 import { canSpeak, speakEnglish } from '@/lib/speak';
 import { useProfile } from '@/stores/profile';
 import type { ActivityProps } from '@/activities/types';
 import { readRate, STARTERS, TALK_LEVELS, type TalkCard } from './content';
-import { bookKey, cardId, drawCard, freshOf, poolOf, startLevel } from './generate';
+import { cardId, drawCard, freshOf, poolOf, startLevel } from './generate';
 import { photoReadingAvailable, readWriting } from './photo';
 import { BookJournal } from './BookJournal';
 import { CardSheet } from './CardSheet';
 import { WritingSheet } from './WritingSheet';
+import './book-talk.css';
 
 /**
  * Book Talk — 읽은 책을 두고 **영어로 묻고 답한다.**
  *
- * 영숙님이 만들어 두었던 앱을 데일리글로우로 옮긴 것이다. 옮기는 까닭은
+ * 영숙님이 만들어 넷리파이에 올려 두었던 앱을 옮긴 것이다. 옮기는 까닭은
  * 기록이다 — 넷리파이 쪽은 답이 그 아이패드 안에만 남아 기기를 바꾸면
  * 사라지고 엄마 폰에서도 안 보였다.
  *
+ * ## 화면을 그대로 옮겼다
+ *
+ * 처음에는 데일리글로우의 다른 활동처럼 다시 그렸다가 영숙님이 바로잡았다 —
+ * **"내가 올린 파일과 같은 양식으로 해줘. 글씨체/배경 등 모두 적용해서.
+ * 왜냐하면 이걸로 지금 아이들이 실제로 학교놀이를 하거나 써보는걸 해봤는데
+ * 새로 적응하게 하기 싫어서 그래, 기존의 퀄리티가 나쁜 편도 아니었고."**
+ *
+ * 맞는 말이다. 아이들이 이미 쓰고 있는 화면을 바꾸면 좋아지든 나빠지든
+ * **적응하는 일이 새로 생긴다.** 그래서 색·글씨·카드가 뒤집히는 동작까지
+ * 원본 CSS 를 그대로 옮겼다(`book-talk.css`).
+ *
  * ## 맞고 틀림이 없다
  *
- * 영숙님이 말한 그대로다 — "이건 결과적으로 책을 읽으면서 점점 더 많이
- * 생각하는 힘을 키우려고 하는 거라서." 그래서 **채점하지 않는다.** 답을
- * 남기면 그것으로 한 판이다. 점수를 매기면 아이가 짧고 안전한 답만 쓴다.
- *
- * ## 화면이 온통 영어다
- *
- * 영숙님이 영어 활동에 정해 둔 규칙이다. 한국어로 거들면 아이가 영어를
- * 알아서 답한 것인지 한국어를 보고 답한 것인지 갈라낼 수 없다.
- *
- * ## 말하기는 자판 마이크로 한다
- *
- * 영숙님 앱이 그렇게 되어 있었고, 그대로 가져왔다. 브라우저 음성 인식을 쓰면
- * 권한을 묻고 인식에 실패하는데, **아이패드 자판의 마이크**는 아이가 이미
- * 쓸 줄 알고 틀리면 손으로 고칠 수도 있다. 앱이 할 일은 "자판 마이크를
- * 누르고 영어로 말해" 라고 알려 주는 것뿐이다.
+ * 영숙님이 말한 목적 그대로다 — "책을 읽으면서 점점 더 많이 생각하는 힘을
+ * 키우려고 하는 거라서." 채점하지 않는다. 답을 남기면 그것으로 한 판이다.
  */
 export function BookTalkActivity({ onFinish }: ActivityProps) {
   const readingLevel = useProfile((s) => s.profile?.reading_level);
   const profileId = useProfile((s) => s.profile?.id ?? 'guest');
 
-  const [level, setLevel] = useState(() => startLevel(readingLevel));
-  /** 오늘 읽은 책. 아이가 직접 친다 — 영숙님이 정했다. */
+  /**
+   * 켜 둔 단계들. 영숙님 앱처럼 **여러 개를 함께 켤 수 있다** — 3·4 를 같이
+   * 켜면 두 단계가 섞여 나온다.
+   */
+  const [levels, setLevels] = useState<number[]>(() => [startLevel(readingLevel)]);
   const [book, setBook] = useState(() => lastBook(profileId));
   const [card, setCard] = useState<TalkCard | null>(null);
+  /** 카드가 뒤집혔는가. */
+  const [open, setOpen] = useState(false);
   const [answer, setAnswer] = useState('');
   const [mode, setMode] = useState<'write' | 'speak'>('write');
-  const [saved, setSaved] = useState(0);
-  /** 이 책으로 이미 답한 카드들. 같은 질문을 두 번 내지 않으려고 센다. */
+  const [note, setNote] = useState('');
   const [done, setDone] = useState<string[]>([]);
   const startedAt = useRef(Date.now());
-  /** 일기장을 펼쳤는가 */
-  const [reading, setReading] = useState(false);
-  /** 종이 카드를 뽑는 화면을 펼쳤는가 */
-  const [printing, setPrinting] = useState(false);
-  /** 손으로 쓰는 종이를 뽑는 화면을 펼쳤는가 */
-  const [sheet, setSheet] = useState(false);
-  /** 사진을 읽는 중인가 */
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoError, setPhotoError] = useState('');
-  const fileInput = useRef<HTMLInputElement>(null);
 
-  /** 사진 읽기를 쓸 수 있는가. 열쇠가 없으면 단추를 아예 감춘다. */
+  const [reading, setReading] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [sheet, setSheet] = useState(false);
+
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const { data: photoReady = false } = useQuery({
     queryKey: ['book-talk-photo-available'],
     queryFn: photoReadingAvailable,
   });
 
-  // 책을 바꾸면 그 책으로 한 것을 다시 읽어 온다.
   useEffect(() => {
     setDone(doneFor(profileId, book));
   }, [profileId, book]);
 
-  const pool = poolOf(level);
+  const pool = levels.flatMap((l) => poolOf(l));
   const left = freshOf(pool, done).length;
 
-  function draw() {
-    const next = drawCard(pool, done, Math.random, card);
-    setCard(next);
-    setAnswer('');
-    if (next) speakEnglish(next.q, readRate(level));
+  function toggleLevel(level: number) {
+    setLevels((on) =>
+      on.includes(level)
+        ? // 마지막 하나는 끌 수 없다 — 다 끄면 낼 카드가 없어진다.
+          on.length > 1
+          ? on.filter((l) => l !== level)
+          : on
+        : [...on, level].sort(),
+    );
   }
 
   /**
-   * 공책 사진을 글자로 받아 온다.
+   * 카드를 뽑는다.
    *
-   * **받아 온 글을 바로 저장하지 않는다.** 답 칸에 넣어 두면 라윤이가 보고
-   * 고칠 수 있다 — AI 가 글씨를 잘못 읽었을 수 있는데 그대로 저장하면 쓰지
-   * 않은 글이 자기 글로 남는다.
-   *
-   * 철자는 고쳐 오지 않는다. 서버 쪽이 "틀린 그대로" 를 못 박아 두었다.
+   * **책 제목이 없어도 뽑는다.** 처음에는 제목을 쳐야 뽑히게 막아 두었는데
+   * 영숙님이 눌러 보고 알려 주었다 — "지금 pick a card를 클릭하면 안되는데."
+   * 원본 앱도 막지 않는다. 제목은 "이 책으로 안 해 본 카드" 를 세는 데만
+   * 쓰고, 없으면 세지 않을 뿐이다. 카드부터 뽑고 책은 나중에 적어도 된다.
    */
+  function draw() {
+    const next = drawCard(pool, done, Math.random, card);
+    if (!next) return;
+    const first = card === null;
+    // 뒤집혀 있던 카드는 한 번 닫았다가 새 글로 다시 연다.
+    setOpen(false);
+    setAnswer('');
+    setNote('');
+    window.setTimeout(
+      () => {
+        setCard(next);
+        setOpen(true);
+        speakEnglish(next.q, readRate(next.level));
+      },
+      first ? 60 : 300,
+    );
+  }
+
   async function readPhoto(file: File) {
     setPhotoBusy(true);
-    setPhotoError('');
+    setNote('');
     try {
       const text = await readWriting(file);
       if (text.trim() === '') {
-        setPhotoError('글씨를 찾지 못했어요. 더 밝은 곳에서 다시 찍어볼까요?');
+        setNote('글씨를 찾지 못했어요. 더 밝은 곳에서 다시 찍어볼까요?');
         return;
       }
       // 이미 쓴 것이 있으면 뒤에 잇는다. 지워 버리면 아이가 놀란다.
       setAnswer((before) => (before.trim() === '' ? text : `${before}\n${text}`));
     } catch (e) {
-      setPhotoError(e instanceof Error ? e.message : '사진을 읽지 못했어요.');
+      setNote(e instanceof Error ? e.message : '사진을 읽지 못했어요.');
     } finally {
       setPhotoBusy(false);
     }
   }
 
   function save() {
-    if (!card || answer.trim() === '') return;
-    const id = cardId(card);
-    const next = [...done, id];
+    if (!card || answer.trim() === '') {
+      setNote('Write your answer first!');
+      return;
+    }
+    const next = [...done, cardId(card)];
     setDone(next);
     rememberDone(profileId, book, next);
-    setSaved(saved + 1);
     spawnConfetti();
+    setNote('Saved! Great answer!');
 
     onFinish({
       // **채점하지 않는다.** 답을 남긴 것이 곧 해낸 것이다.
@@ -126,25 +145,17 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
       durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)),
       meta: {
         book: book.trim(),
-        level,
+        level: card.level,
         question: card.q,
         answer: answer.trim(),
-        // 쓴 것인지 말한 것인지. 리포트에서 갈라 보려고 적는다 — 말하기가
-        // 늘어나는 것이 곧 영어로 입이 트이는 것이다.
         mode,
       },
     });
     startedAt.current = Date.now();
-    setCard(null);
-    setAnswer('');
   }
 
-  // ── 일기장 ───────────────────────────────────────────
   if (reading) return <BookJournal onBack={() => setReading(false)} />;
-  // ── 종이 카드 뽑기 ───────────────────────────────────
   if (printing) return <CardSheet onBack={() => setPrinting(false)} />;
-  // ── 손으로 쓰는 종이 뽑기 ────────────────────────────
-  // 카드를 뽑은 뒤라면 그 물음이 적힌 채로 나온다.
   if (sheet) {
     return (
       <WritingSheet
@@ -155,220 +166,226 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
     );
   }
 
-  // ── ① 책과 단계 고르기 ───────────────────────────────
-  if (!card) {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-center text-3xl font-bold text-glow-600">Book Talk</h1>
-        <p className="text-center text-slate-500">
-          Read a book, then talk about it in English.
-        </p>
+  /** 켜 둔 단계가 무슨 뜻인지. 칩을 누르면 이 줄이 따라 바뀐다. */
+  const levelNote = TALK_LEVELS.filter((l) => levels.includes(l.level))
+    .map((l) => `★${l.level} ${l.name} — ${l.about}`)
+    .join('   ·   ');
 
-        <Card className="flex flex-col gap-3">
-          <label className="text-lg font-bold text-slate-600" htmlFor="bt-book">
-            My book
-          </label>
-          <input
-            id="bt-book"
-            data-testid="book-input"
-            value={book}
-            onChange={(e) => setBook(e.target.value)}
-            placeholder="Type the book title"
-            className="min-h-touch w-full rounded-2xl bg-glow-50 px-4 py-3 text-xl text-slate-700 outline-none focus:ring-2 focus:ring-glow-300"
-          />
-        </Card>
+  const starters = card ? (STARTERS[card.level] ?? []) : [];
+  /** 기초 카드(별 1~2)는 해 색. 영숙님이 덱을 그렇게 갈라 두었다. */
+  const sunny = card !== null && card.level <= 2;
 
-        <Card className="flex flex-col gap-3">
-          <p className="text-lg font-bold text-slate-600">Pick your level</p>
-          {/*
-            **다섯 단계를 다 펼쳐 둔다.** 영숙님이 정했다 — "아이들은 계속
-            성장하고, 본인이 더 높은 수준의 문제를 풀고 싶다는 도전을 하면
-            보여 줄 수 있는 거니까." 앱이 "너는 2단계" 라고 막지 않는다.
-          */}
+  return (
+    <div className="bt">
+      {/* ── 머리줄: 책 제목과 단계 ─────────────────── */}
+      <div className="bar">
+        <label className="f" htmlFor="bt-book">
+          My book
+        </label>
+        <input
+          id="bt-book"
+          data-testid="book-input"
+          value={book}
+          onChange={(e) => setBook(e.target.value)}
+          placeholder="Write the book title"
+          autoComplete="off"
+        />
+        <div className="stars" role="group" aria-label="Choose card levels">
+          <span className="f" style={{ marginRight: 4 }}>
+            Level
+          </span>
           {TALK_LEVELS.map((lv) => (
             <button
               key={lv.level}
               type="button"
+              className="chip"
               data-testid="talk-level"
               data-level={lv.level}
-              data-on={lv.level === level ? 'yes' : undefined}
-              onClick={() => setLevel(lv.level)}
-              className={`min-h-touch flex items-center gap-4 rounded-2xl p-4 text-left transition-transform active:scale-95 ${
-                lv.level === level ? 'bg-glow-300' : 'bg-glow-50'
-              }`}
+              aria-pressed={levels.includes(lv.level)}
+              onClick={() => toggleLevel(lv.level)}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-glow-700">
-                {lv.level}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-lg font-bold text-slate-700">{lv.name}</span>
-                <span className="block text-sm text-slate-500">{lv.about}</span>
-              </span>
-            </button>
-          ))}
-        </Card>
-
-        <p data-testid="cards-left" className="text-center text-sm text-slate-400">
-          {book.trim() === ''
-            ? 'Type your book title to start'
-            : `${left} new cards left for this book`}
-        </p>
-
-        <Button size="lg" disabled={book.trim() === ''} onClick={draw}>
-          🃏 Pick a card
-        </Button>
-
-        {/* 쌓인 답을 책처럼 넘겨 보는 자리. 영숙님이 바란 것이다. */}
-        <Button variant="ghost" data-testid="open-journal" onClick={() => setReading(true)}>
-          📖 My Book
-        </Button>
-
-        {/* 종이 카드. 영숙님이 쓰던 PDF 양식을 앱에서 그대로 뽑는다. */}
-        <Button variant="ghost" data-testid="open-cards" onClick={() => setPrinting(true)}>
-          🖨️ Print cards
-        </Button>
-        <Button variant="ghost" data-testid="open-sheet" onClick={() => setSheet(true)}>
-          📝 Print writing sheets
-        </Button>
-
-        {saved > 0 ? (
-          <p data-testid="saved-count" className="text-center font-bold text-glow-600">
-            {saved} {saved === 1 ? 'answer' : 'answers'} saved today 🎉
-          </p>
-        ) : null}
-      </div>
-    );
-  }
-
-  // ── ② 묻고 답하기 ────────────────────────────────────
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate font-bold text-glow-600">{book}</p>
-        <p className="shrink-0 text-slate-400">Level {level}</p>
-      </div>
-
-      <Card className="flex flex-col items-center gap-4 text-center">
-        <p data-testid="talk-question" className="text-2xl font-bold leading-snug text-slate-700">
-          {card.q}
-        </p>
-
-        {canSpeak() ? (
-          <Button
-            variant="ghost"
-            data-testid="read-again"
-            onClick={() => speakEnglish(card.q, readRate(level))}
-          >
-            🔊 Read it again
-          </Button>
-        ) : null}
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <div className="flex gap-2">
-          {(['write', 'speak'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              data-testid="answer-mode"
-              data-mode={m}
-              data-on={mode === m ? 'yes' : undefined}
-              onClick={() => setMode(m)}
-              className={`min-h-touch flex-1 rounded-2xl py-2 text-lg font-bold transition-transform active:scale-95 ${
-                mode === m ? 'bg-glow-300 text-slate-700' : 'bg-glow-50 text-glow-700'
-              }`}
-            >
-              {m === 'write' ? '✏️ Write' : '🎤 Speak'}
+              ★{lv.level}
             </button>
           ))}
         </div>
+      </div>
 
-        {/*
-          **말하기도 같은 칸에 쓴다.** 아이패드 자판의 마이크가 받아 적어 주고,
-          틀린 데는 손으로 고친다. 브라우저 음성 인식을 쓰면 권한을 묻고 자주
-          실패하는데, 자판 마이크는 아이가 이미 쓸 줄 안다.
-        */}
-        {mode === 'speak' ? (
-          <p data-testid="speak-hint" className="text-sm text-slate-500">
-            Tap the box, then tap the microphone on your keyboard and say your answer
-            in English.
-          </p>
-        ) : null}
+      {/*
+        **단계 설명은 켜 둔 것만 한 줄로.** 영숙님이 좋은 방법을 물어서 이렇게
+        골랐다 — 다섯 줄을 늘 펼쳐 두면 화면이 설명으로 덮이고, 따로 열어 보게
+        하면 아무도 안 연다. 칩을 누르면 이 줄이 바로 바뀌므로 눌러 보는 동안
+        다섯 가지를 다 읽게 된다.
+      */}
+      <p className="levelNote" data-testid="level-note">
+        {levelNote}
+      </p>
 
-        <textarea
-          data-testid="answer-box"
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          rows={4}
-          placeholder={
-            mode === 'speak' ? 'Your words will show up here' : 'Write your answer here'
-          }
-          className="w-full rounded-2xl bg-glow-50 p-4 text-lg text-slate-700 outline-none focus:ring-2 focus:ring-glow-300"
-        />
-
-        {/*
-          **공책에 쓴 것을 사진으로.** 라윤이는 쓰기 연습을 겸해 공책에 답을
-          쓴다. 찍어 올리면 글자로 옮겨 와 답 칸에 들어간다 — 고쳐 오지 않고
-          쓴 그대로다.
-
-          열쇠가 없으면 단추가 아예 안 보인다.
-        */}
-        {photoReady && mode === 'write' ? (
-          <div className="flex flex-col gap-2">
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              data-testid="photo-input"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void readPhoto(file);
-                e.target.value = '';
-              }}
-            />
-            <Button
-              variant="ghost"
-              data-testid="photo-button"
-              disabled={photoBusy}
-              onClick={() => fileInput.current?.click()}
-            >
-              {photoBusy ? 'Reading your writing…' : '📷 I wrote it in my notebook'}
-            </Button>
-            {photoError ? (
-              <p data-testid="photo-error" className="text-sm text-rose-400">
-                {photoError}
-              </p>
-            ) : null}
+      {/* ── 카드 ───────────────────────────────────── */}
+      <div className="stage">
+        <div className="deck">
+          <div className={`flip${open ? ' open' : ''}`} data-testid="card-flip">
+            <div className="face back">
+              <div>
+                <b>Book Talk</b>
+                <span>Pick a card!</span>
+              </div>
+            </div>
+            <div className={`face front${sunny ? ' s' : ''}`}>
+              <div className="row">
+                <span className="badge">Book Talk</span>
+                <span className="stars f">
+                  {'★'.repeat(card?.level ?? 0)}
+                  {'☆'.repeat(Math.max(0, 5 - (card?.level ?? 0)))}
+                </span>
+              </div>
+              <div className="q" data-testid="talk-question">
+                {card?.q ?? ''}
+              </div>
+              <div className="row">
+                <span className="f" style={{ fontFamily: 'Fredoka', fontWeight: 700 }}>
+                  {left} left
+                </span>
+                {card && canSpeak() ? (
+                  <button
+                    type="button"
+                    className="say"
+                    data-testid="read-again"
+                    aria-label="Read the question aloud"
+                    onClick={() => speakEnglish(card.q, readRate(card.level))}
+                  >
+                    🔊
+                  </button>
+                ) : null}
+              </div>
+            </div>
           </div>
-        ) : null}
-
-        {/* 말문 틔우기 — 답을 알려 주지 않고 시작만 거들어 준다. */}
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-bold text-slate-500">Try starting like this</p>
-          {(STARTERS[level] ?? []).map((s) => (
-            <p key={s} data-testid="starter" className="text-sm text-slate-400">
-              {s}
-            </p>
-          ))}
         </div>
-      </Card>
+      </div>
 
-      <Button size="lg" disabled={answer.trim() === ''} onClick={save}>
-        Save my answer
-      </Button>
-      {/* **이 물음이 적힌 종이를 뽑는다.** 앱이 어느 카드인지 알고 있으니
-          라윤이가 베껴 쓸 까닭이 없다. */}
-      <Button variant="ghost" data-testid="print-this-sheet" onClick={() => setSheet(true)}>
-        📝 Write it on paper
-      </Button>
-      <Button variant="ghost" data-testid="another-card" onClick={draw}>
-        Another card
-      </Button>
-      <Button variant="ghost" onClick={() => setCard(null)}>
-        ← Back
-      </Button>
+      <div className="go">
+        <button type="button" className="big" data-testid="draw" onClick={draw}>
+          {card ? 'Another card' : 'Pick a card'}
+        </button>
+      </div>
+
+      <p className="msg" data-testid="cards-left">
+        {book.trim() === ''
+          ? `${pool.length} cards at these levels`
+          : `${left} new cards left for this book · ${pool.length} at these levels`}
+      </p>
+
+      {/* ── 답 쓰는 자리. 카드를 뽑아야 나온다 ───────── */}
+      {card ? (
+        <div className="ans">
+          <div className="tabs" role="tablist">
+            {(['write', 'speak'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                data-testid="answer-mode"
+                data-mode={m}
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+              >
+                {m === 'write' ? '✏️ Write' : '🎤 Speak'}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'speak' ? (
+            <p className="msg" data-testid="speak-hint">
+              Tap the answer box, then tap the microphone on the keyboard and say your
+              answer in English.
+            </p>
+          ) : null}
+
+          <div className="starters">
+            <span style={{ border: 0, background: 'none', paddingLeft: 0 }}>
+              Try starting like this:
+            </span>
+            {starters.map((s) => (
+              <span key={s} data-testid="starter">
+                {s}
+              </span>
+            ))}
+          </div>
+
+          <textarea
+            data-testid="answer-box"
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            placeholder={
+              mode === 'speak'
+                ? 'Your words will show up here. You can fix them, too.'
+                : 'Write your answer here'
+            }
+          />
+
+          {/* 공책에 쓴 것을 사진으로. 열쇠가 없으면 단추가 아예 안 보인다. */}
+          {photoReady && mode === 'write' ? (
+            <>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                data-testid="photo-input"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void readPhoto(file);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                className="ghost"
+                data-testid="photo-button"
+                disabled={photoBusy}
+                onClick={() => fileInput.current?.click()}
+              >
+                {photoBusy ? 'Reading your writing…' : '📷 I wrote it in my notebook'}
+              </button>
+            </>
+          ) : null}
+
+          <button type="button" className="save" data-testid="save-answer" onClick={save}>
+            Save my answer
+          </button>
+          <p className="msg" data-testid="save-note">
+            {note}
+          </p>
+        </div>
+      ) : null}
+
+      {/* ── 모아 보기·인쇄 ─────────────────────────── */}
+      <div className="go">
+        <button
+          type="button"
+          className="ghost"
+          data-testid="open-journal"
+          onClick={() => setReading(true)}
+        >
+          📖 My Book
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          data-testid="open-cards"
+          onClick={() => setPrinting(true)}
+        >
+          🖨️ Print cards
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          data-testid="open-sheet"
+          onClick={() => setSheet(true)}
+        >
+          📝 Writing sheet
+        </button>
+      </div>
     </div>
   );
 }
@@ -376,14 +393,14 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
 /**
  * 이 책으로 이미 답한 카드들 — **이 기기에** 둔다(localStorage).
  *
- * 진짜 기록은 창고에 쌓인다(`onFinish`). 이것은 "같은 질문을 또 내지 않기"
- * 하나에만 쓰는 쪽지라, 창고에서 읽어 올 때까지 기다릴 까닭이 없다.
+ * 진짜 기록은 창고에 쌓인다. 이것은 "같은 질문을 또 내지 않기" 하나에만 쓰는
+ * 쪽지라, 창고에서 읽어 올 때까지 기다릴 까닭이 없다.
  *
- * **아이마다·책마다 자리를 따로 둔다.** 세 아이가 태블릿 한 대를 같이 쓰므로
- * 라윤이가 한 것이 시윤이 쪽에 섞이면 안 된다.
+ * **아이마다·책마다 자리를 따로 둔다.** 세 아이가 태블릿 한 대를 같이 쓴다.
  */
 function doneKey(profileId: string, book: string): string {
-  return `dailyglow.booktalk.done.${profileId}.${bookKey(book)}`;
+  const key = book.trim().toLowerCase().replace(/\s+/g, ' ');
+  return `dailyglow.booktalk.done.${profileId}.${key}`;
 }
 
 function doneFor(profileId: string, book: string): string[] {
@@ -391,13 +408,16 @@ function doneFor(profileId: string, book: string): string[] {
   try {
     const raw = window.localStorage.getItem(doneKey(profileId, book));
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string')
+      : [];
   } catch {
     return [];
   }
 }
 
 function rememberDone(profileId: string, book: string, ids: string[]): void {
+  if (book.trim() === '') return;
   try {
     window.localStorage.setItem(doneKey(profileId, book), JSON.stringify(ids));
     window.localStorage.setItem(`dailyglow.booktalk.last.${profileId}`, book);

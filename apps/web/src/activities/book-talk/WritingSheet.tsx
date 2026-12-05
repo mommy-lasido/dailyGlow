@@ -1,29 +1,24 @@
-import { Button, Card } from '@dailyglow/ui';
-import { useProfile } from '@/stores/profile';
+import './book-talk.css';
 
 /**
- * 손으로 쓰는 종이 — **영숙님이 라윤이에게 주던 그 양식.**
+ * 손으로 쓰는 종이 — **영숙님이 라윤이에게 주던 그 양식 그대로.**
  *
- * 영숙님이 쓰던 PDF 를 그대로 옮겼다 — "내가 라윤이한테 이 양식을 주고 여기에
- * 적으라고 했거든. 이걸 같은 양식으로 넣어 줄 수 있어?"
+ * 영숙님이 PDF 를 보내 주며 말했다 — "writing sheet 도 마찬가지로 내가 올린
+ * 그대로를 쓰면 좋겠어. 양식과 글씨체 글씨색 등 모든 것을 똑같이 엎어줘.
+ * **이름도 스스로 적을 수 있도록 지워줘.**"
  *
- * 라윤이에게는 Book Talk 이 쓰기 연습이기도 하다. 화면에 치는 것과 손으로
- * 쓰는 것은 다른 일이라, 종이를 없애지 않고 **앱이 종이를 뽑아 준다.**
+ * 그래서 이름은 앱이 채우지 않는다. 라윤이가 자기 손으로 쓴다 — 자기 이름을
+ * 쓰는 것부터가 그 종이를 자기 것으로 만드는 일이다.
  *
- * ## 뽑는 길이 둘이다
+ * ## 질문은 뽑은 카드가 있으면 적어 준다
  *
- * **카드를 뽑은 뒤에 인쇄하면 질문이 적혀 나온다.** 앱이 어느 카드인지 알고
- * 있으니 아이가 베껴 쓸 까닭이 없다. 이름·날짜·책 제목도 미리 적는다.
+ * 카드를 뽑은 뒤에 인쇄하면 그 물음이 적혀 나온다. 앱이 어느 카드인지 알고
+ * 있으니 베껴 쓸 까닭이 없다. 빈 종이로도 뽑는다 — 종이 카드를 쓸 때는 물음이
+ * 카드에 있으므로 비워 두는 것이 맞다.
  *
- * **빈 종이로도 뽑는다.** 여러 장 미리 뽑아 두고 쓰는 쪽이 편할 때가 있고,
- * 종이 카드를 뽑아서 쓸 때는 질문이 카드에 있으므로 종이에는 비워 두는 것이
- * 맞다.
- *
- * ## 다 쓰면 사진으로
- *
- * 쓴 종이를 찍어 올리면 글자로 옮겨져 창고에 쌓이고, 일기장에서 함께 넘겨
- * 본다. 종이로 쓰는 것과 기록이 남는 것이 어긋나지 않게 하는 것이 이
- * 활동을 데일리글로우로 옮긴 까닭이다.
+ * 다 쓰면 사진으로 올린다. 글자로 옮겨져 창고에 쌓이고 일기장에서 함께 넘겨
+ * 본다. 종이로 쓰는 것과 기록이 남는 것이 어긋나지 않게 하는 것이 이 활동을
+ * 데일리글로우로 옮긴 까닭이다.
  */
 export function WritingSheet({
   book,
@@ -36,98 +31,74 @@ export function WritingSheet({
   question?: string;
   onBack: () => void;
 }) {
-  const name = useProfile((s) => s.profile?.display_name ?? '');
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <h1 className="text-2xl font-bold text-glow-600">Writing sheet</h1>
-        <div className="flex gap-2">
-          <Button data-testid="writing-print" onClick={() => window.print()}>
-            🖨️ Print
-          </Button>
-          <Button variant="ghost" onClick={onBack}>
-            ← Back
-          </Button>
-        </div>
+    <div className="bt">
+      <div className="go noprint">
+        <button
+          type="button"
+          className="big"
+          data-testid="writing-print"
+          onClick={() => window.print()}
+        >
+          🖨️ Print
+        </button>
+        <button type="button" className="ghost" onClick={onBack}>
+          ← Back
+        </button>
       </div>
 
-      <p className="text-sm text-slate-400 print:hidden">
+      <p className="msg noprint">
         {question
-          ? '질문과 책 제목이 적힌 채로 나와요. 다 쓰면 사진으로 올리세요.'
+          ? '질문과 책 제목이 적힌 채로 나와요. 이름과 날짜는 손으로 쓰면 돼요.'
           : '빈 종이로 나와요. 여러 장 뽑아 두고 쓰셔도 돼요.'}
       </p>
 
-      {/* 종이. 화면에서도 같은 모양으로 미리 보인다. */}
-      <Card
-        data-testid="writing-sheet"
-        className="flex flex-col gap-5 print:border-0 print:shadow-none print:ring-0"
-      >
-        <h2 className="border-b-4 border-glow-600 pb-2 text-3xl font-bold text-glow-700">
-          📖 My Book Talk Writing
-        </h2>
+      <div className="wsheet" data-testid="writing-sheet">
+        <h2>📖 My Book Talk Writing</h2>
 
-        <div className="flex flex-wrap gap-6">
-          <Field label="Name" value={name} grow />
-          <Field label="Date" />
+        {/* 이름은 비워 둔다 — 영숙님이 "스스로 적을 수 있도록 지워줘" 라고 했다. */}
+        <div className="wrow">
+          <span className="wfield">
+            <b>Name</b>
+            <span />
+          </span>
+          <span className="wfield" style={{ flex: '0 1 220px' }}>
+            <b>Date</b>
+            <span />
+          </span>
         </div>
-        <Field label="Book title" value={book} grow />
+        <div className="wrow">
+          <span className="wfield">
+            <b>Book title</b>
+            <span data-testid="sheet-book">{book ?? ''}</span>
+          </span>
+        </div>
 
-        {/* 물음. 앱이 알고 있으면 적어 주고, 모르면 아이가 카드를 보고 적는다. */}
-        <div className="rounded-2xl border-2 border-glow-600 p-4">
-          <p className="mb-2 text-xl font-bold text-glow-700">
-            My question{' '}
-            {question ? null : (
-              <span className="text-sm font-normal text-slate-400">
-                Copy the question from your card
-              </span>
-            )}
-          </p>
+        <div className="wq">
+          <div className="wqh">
+            <b>My question</b>
+            {question ? null : <small>Copy the question from your card</small>}
+          </div>
           {question ? (
-            <p data-testid="sheet-question" className="text-lg text-slate-700">
+            <p className="qtext" data-testid="sheet-question">
               {question}
             </p>
           ) : (
             <>
-              <Line />
-              <Line />
+              <span className="wline" />
+              <span className="wline" />
             </>
           )}
         </div>
 
-        <div>
-          <p className="mb-2 text-xl font-bold text-glow-700">My answer</p>
+        <div className="wa">
+          <b>My answer</b>
           {/* 쓸 줄. 영숙님 양식과 같은 수다. */}
           {Array.from({ length: 15 }).map((_, i) => (
-            <Line key={i} />
+            <span key={i} className="wline" />
           ))}
         </div>
-      </Card>
+      </div>
     </div>
   );
-}
-
-/** 이름·날짜·책 제목처럼 한 줄에 적는 자리. */
-function Field({
-  label,
-  value,
-  grow,
-}: {
-  label: string;
-  value?: string;
-  grow?: boolean;
-}) {
-  return (
-    <div className={`flex items-baseline gap-3 ${grow ? 'min-w-[14rem] flex-1' : 'w-48'}`}>
-      <span className="shrink-0 font-bold text-slate-600">{label}</span>
-      <span className="min-w-0 flex-1 border-b-2 border-slate-300 pb-0.5 text-slate-700">
-        {value ?? ' '}
-      </span>
-    </div>
-  );
-}
-
-/** 글씨를 쓸 빈 줄. 아이 손글씨가 들어갈 만큼 띄운다. */
-function Line() {
-  return <span className="block border-b-2 border-slate-200 pt-7" />;
 }

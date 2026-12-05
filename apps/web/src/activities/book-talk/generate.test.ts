@@ -118,3 +118,11 @@ describe('책 이름', () => {
     expect(bookKey('Frog and Toad')).toBe(bookKey('  frog  and toad '));
   });
 });
+
+describe('카드 뽑기를 막지 않는다', () => {
+  it('책 제목이 없어도 뽑을 수 있다', () => {
+    // 영숙님이 눌러 보고 알려 주었다 — "지금 pick a card를 클릭하면 안되는데."
+    // 제목을 쳐야 뽑히게 막아 두었던 것이 잘못이었다. 원본 앱도 막지 않는다.
+    expect(drawCard(poolOf(3), [], seeded(1))).not.toBeNull();
+  });
+});
