@@ -10,6 +10,7 @@ import { bookKey, cardId, drawCard, freshOf, poolOf, startLevel } from './genera
 import { photoReadingAvailable, readWriting } from './photo';
 import { BookJournal } from './BookJournal';
 import { CardSheet } from './CardSheet';
+import { WritingSheet } from './WritingSheet';
 
 /**
  * Book Talk — 읽은 책을 두고 **영어로 묻고 답한다.**
@@ -54,6 +55,8 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
   const [reading, setReading] = useState(false);
   /** 종이 카드를 뽑는 화면을 펼쳤는가 */
   const [printing, setPrinting] = useState(false);
+  /** 손으로 쓰는 종이를 뽑는 화면을 펼쳤는가 */
+  const [sheet, setSheet] = useState(false);
   /** 사진을 읽는 중인가 */
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState('');
@@ -140,6 +143,17 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
   if (reading) return <BookJournal onBack={() => setReading(false)} />;
   // ── 종이 카드 뽑기 ───────────────────────────────────
   if (printing) return <CardSheet onBack={() => setPrinting(false)} />;
+  // ── 손으로 쓰는 종이 뽑기 ────────────────────────────
+  // 카드를 뽑은 뒤라면 그 물음이 적힌 채로 나온다.
+  if (sheet) {
+    return (
+      <WritingSheet
+        book={book.trim() || undefined}
+        question={card?.q}
+        onBack={() => setSheet(false)}
+      />
+    );
+  }
 
   // ── ① 책과 단계 고르기 ───────────────────────────────
   if (!card) {
@@ -212,6 +226,9 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
         {/* 종이 카드. 영숙님이 쓰던 PDF 양식을 앱에서 그대로 뽑는다. */}
         <Button variant="ghost" data-testid="open-cards" onClick={() => setPrinting(true)}>
           🖨️ Print cards
+        </Button>
+        <Button variant="ghost" data-testid="open-sheet" onClick={() => setSheet(true)}>
+          📝 Print writing sheets
         </Button>
 
         {saved > 0 ? (
@@ -340,6 +357,11 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
 
       <Button size="lg" disabled={answer.trim() === ''} onClick={save}>
         Save my answer
+      </Button>
+      {/* **이 물음이 적힌 종이를 뽑는다.** 앱이 어느 카드인지 알고 있으니
+          라윤이가 베껴 쓸 까닭이 없다. */}
+      <Button variant="ghost" data-testid="print-this-sheet" onClick={() => setSheet(true)}>
+        📝 Write it on paper
       </Button>
       <Button variant="ghost" data-testid="another-card" onClick={draw}>
         Another card
