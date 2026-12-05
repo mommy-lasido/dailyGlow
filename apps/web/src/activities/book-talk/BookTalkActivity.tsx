@@ -9,6 +9,7 @@ import { readRate, STARTERS, TALK_LEVELS, type TalkCard } from './content';
 import { bookKey, cardId, drawCard, freshOf, poolOf, startLevel } from './generate';
 import { photoReadingAvailable, readWriting } from './photo';
 import { BookJournal } from './BookJournal';
+import { CardSheet } from './CardSheet';
 
 /**
  * Book Talk — 읽은 책을 두고 **영어로 묻고 답한다.**
@@ -51,6 +52,8 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
   const startedAt = useRef(Date.now());
   /** 일기장을 펼쳤는가 */
   const [reading, setReading] = useState(false);
+  /** 종이 카드를 뽑는 화면을 펼쳤는가 */
+  const [printing, setPrinting] = useState(false);
   /** 사진을 읽는 중인가 */
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState('');
@@ -135,6 +138,8 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
 
   // ── 일기장 ───────────────────────────────────────────
   if (reading) return <BookJournal onBack={() => setReading(false)} />;
+  // ── 종이 카드 뽑기 ───────────────────────────────────
+  if (printing) return <CardSheet onBack={() => setPrinting(false)} />;
 
   // ── ① 책과 단계 고르기 ───────────────────────────────
   if (!card) {
@@ -202,6 +207,11 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
         {/* 쌓인 답을 책처럼 넘겨 보는 자리. 영숙님이 바란 것이다. */}
         <Button variant="ghost" data-testid="open-journal" onClick={() => setReading(true)}>
           📖 My Book
+        </Button>
+
+        {/* 종이 카드. 영숙님이 쓰던 PDF 양식을 앱에서 그대로 뽑는다. */}
+        <Button variant="ghost" data-testid="open-cards" onClick={() => setPrinting(true)}>
+          🖨️ Print cards
         </Button>
 
         {saved > 0 ? (

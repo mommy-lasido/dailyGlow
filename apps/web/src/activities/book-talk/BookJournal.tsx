@@ -39,6 +39,15 @@ export function BookJournal({ onBack }: { onBack: () => void }) {
   });
 
   const books = byBook(entries);
+  /** 표지에 적을 기간 — 처음 쓴 날부터 마지막 날까지. */
+  const span =
+    entries.length > 0
+      ? (() => {
+          const first = dayText(entries[0]!.at);
+          const last = dayText(entries.at(-1)!.at);
+          return first === last ? first : `${first} – ${last}`;
+        })()
+      : '';
   /** 지금 펼친 책. 0 이 가장 최근 책이다. */
   const [at, setAt] = useState(0);
   const open = books[Math.min(at, Math.max(0, books.length - 1))];
@@ -79,11 +88,28 @@ export function BookJournal({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      {/* 종이에만 나오는 머리글. 묶어 두면 누구 것인지 알아야 한다. */}
-      <div className="hidden print:block">
-        <h1 className="text-2xl font-bold">
-          My Book Talk · {childName}
-        </h1>
+      {/*
+        **표지.** 종이에만 나온다.
+
+        영숙님이 라윤이에게 약속했다 — "이걸 한 걸 모아서 e-book 을 만들어
+        준다고 했어 ㅎㅎㅎ 표지만 더해서 pdf 파일로 만들어 주려고."
+
+        브라우저에서 인쇄 → PDF 로 저장하면 그대로 한 권이 된다. 표지가 있어야
+        책처럼 보이고, 아이가 자기 이름이 적힌 겉장을 보면 그제야 "내가 쓴
+        책" 이 된다.
+      */}
+      <div
+        data-testid="journal-cover"
+        className="hidden break-after-page print:flex print:h-[85vh] print:flex-col print:items-center print:justify-center print:gap-6 print:text-center"
+      >
+        <span className="text-7xl">📖</span>
+        <h1 className="text-5xl font-bold text-glow-700">My Book Talk</h1>
+        <p className="text-3xl text-slate-600">{childName}</p>
+        <p className="text-lg text-slate-400">
+          {books.length} {books.length === 1 ? 'book' : 'books'} · {entries.length}{' '}
+          {entries.length === 1 ? 'answer' : 'answers'}
+        </p>
+        {span ? <p className="text-lg text-slate-400">{span}</p> : null}
       </div>
 
       {/* ── 화면: 한 책씩 넘겨 본다 ──────────────────── */}
@@ -115,8 +141,11 @@ export function BookJournal({ onBack }: { onBack: () => void }) {
 
       {/* ── 종이: 전부 한꺼번에 ──────────────────────── */}
       <div className="hidden print:flex print:flex-col print:gap-8">
-        {books.map((b) => (
-          <Page key={b.book} book={b} />
+        {books.map((b, i) => (
+          // 책마다 새 쪽에서 시작한다 — 한 권이 한 장(章)이라 섞이면 안 된다.
+          <div key={b.book} className={i > 0 ? 'break-before-page' : ''}>
+            <Page book={b} />
+          </div>
         ))}
       </div>
     </div>
