@@ -58,7 +58,7 @@ export function WritingSheet({
         </span>
       </div>
       <div className="wrow">
-        <span className="wfield">
+        <span className="wfield title">
           <b>Book title</b>
           <span data-testid="sheet-book">{book ?? ''}</span>
         </span>

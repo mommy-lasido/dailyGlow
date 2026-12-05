@@ -94,9 +94,10 @@
   width: 4.6em;
   margin-right: 0;
 }
+/* 책 제목 — 쓰기 종이와 같은 Lora 기울임. 치는 동안에도 책 이름처럼 보인다. */
 .bt .bar input {
   flex: 1 1 220px;
-  font: 16px 'Gowun Dodum', sans-serif;
+  font: italic 500 19px Lora, Georgia, serif;
   padding: 12px 14px;
   border-radius: 12px;
   border: 2px solid var(--line);
@@ -235,17 +236,23 @@
   background: var(--ye);
   color: #3d2a00;
 }
+/*
+ * 카드의 물음 — **Lora.** 영숙님이 고른 글꼴이다.
+ *
+ * 종이 카드·쓰기 종이·화면이 다 같은 글씨여야 아이가 "같은 질문" 으로 읽는다.
+ * 세리프라 Fredoka 보다 작아 보여서 크기를 조금 올렸다.
+ */
 .bt .q {
   flex: 1;
   display: grid;
   place-items: center;
   text-align: center;
-  font: 600 clamp(21px, 4.4vw, 29px) / 1.3 Fredoka, sans-serif;
+  font: 500 clamp(22px, 4.6vw, 30px) / 1.4 Lora, Georgia, serif;
   text-wrap: balance;
   padding: 8px 4px;
 }
 .bt .front.s .q {
-  font-size: clamp(24px, 5.2vw, 34px);
+  font-size: clamp(25px, 5.4vw, 35px);
 }
 .bt .say {
   min-height: 44px;
@@ -423,7 +430,7 @@
   display: grid;
   place-items: center;
   text-align: center;
-  font: 600 clamp(14px, 2.2vw, 19px) / 1.3 Fredoka, sans-serif;
+  font: 500 clamp(14px, 2.2vw, 19px) / 1.4 Lora, Georgia, serif;
   text-wrap: balance;
   color: var(--ink);
 }
@@ -485,12 +492,24 @@
   color: var(--ink);
   white-space: nowrap;
 }
+/*
+ * 적어 넣는 자리. **책 제목은 Lora 기울임으로 쓴다.**
+ *
+ * 영숙님이 여섯 가지를 보고 Lora 를 골랐다 — "책 제목은 진짜 책의 이름" 이라
+ * 책다운 글씨가 어울린다. 영어권에서 책 제목을 기울임으로 적는 관례도
+ * 그대로 따른다.
+ *
+ * 이름·날짜는 아이가 손으로 쓰는 칸이라 그대로 둔다.
+ */
 .bt .wfield > span {
   flex: 1;
   min-width: 90px;
   border-bottom: 2px solid #b9b3d6;
   min-height: 34px;
   font: 18px 'Gowun Dodum', sans-serif;
+}
+.bt .wfield.title > span {
+  font: italic 500 22px/1.5 Lora, Georgia, serif;
 }
 
 /* 물음 칸 — 연보라 바탕에 보라 테두리 */
@@ -517,7 +536,7 @@
   color: var(--soft);
 }
 .bt .wq .qtext {
-  font: 600 20px/1.5 Fredoka, sans-serif;
+  font: 500 20px/1.55 Lora, Georgia, serif;
   color: var(--ink);
   margin: 0;
 }
@@ -551,7 +570,7 @@
  * 줄은 긋지 않는다. 글이 이미 적혀 있으므로 줄은 거추장스럽다.
  */
 .bt .wfilled {
-  font: 19px/2.1 'Gowun Dodum', sans-serif;
+  font: 19px/2.1 Lora, 'Gowun Dodum', Georgia, serif;
   color: var(--ink);
   white-space: pre-wrap;
   margin: 0;
