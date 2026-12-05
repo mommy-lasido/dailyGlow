@@ -245,7 +245,7 @@ export const ACTIVITY_ART: Record<string, string> = {
   science: '/activity-art/science.png',
   spell: '/activity-art/spell.png',
   dictation: '/activity-art/dictation.png',
-  // Book Talk 그림은 아직 없다. 영숙님이 그려 주면 여기 한 줄만 바꾼다.
+  book_talk: '/activity-art/book_talk.png',
 
   // **받아쓰기도 단계마다 한 장씩.** 넷이 모두 같은 연습지 그림을 쓰고 있어서
   // 고르는 화면이 네 줄 똑같아 보였다. 영숙님이 네 장을 그려 주었다 — 그림
