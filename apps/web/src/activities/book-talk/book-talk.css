@@ -87,8 +87,11 @@
 .bt .bar label,
 .bt .levelRow > .f {
   font-family: Jua, sans-serif;
+  /* 영숙님이 키워 달라고 했다. 아이가 먼저 읽는 이름표라 본문보다 크다. */
+  font-size: 21px;
   flex: 0 0 auto;
-  width: 5.5em;
+  /* 글씨를 키웠으니 자리도 같이 넓힌다 — 안 그러면 "My book" 이 접힌다. */
+  width: 4.6em;
   margin-right: 0;
 }
 .bt .bar input {
