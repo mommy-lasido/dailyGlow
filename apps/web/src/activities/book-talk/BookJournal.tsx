@@ -38,7 +38,7 @@ export function BookJournal({ onBack }: { onBack: () => void }) {
    * (라윤 July · 시윤 May · 도윤 Austin). 온통 영어인 종이에 한글 이름만
    * 섞여 있으면 눈에 걸린다.
    */
-  const childName = englishName(useProfile((s) => s.profile?.display_name));
+  const childName = englishName(useProfile((s) => s.profile));
 
   const { data: entries = [], isPending } = useQuery({
     queryKey: ['book-talk-journal', profileId],

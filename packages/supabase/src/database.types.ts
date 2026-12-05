@@ -213,6 +213,7 @@ export type Database = {
           created_at: string
           daily_goal_minutes: number
           display_name: string
+          english_name: string | null
           gender: string | null
           given_name: string | null
           grade: string | null
@@ -227,6 +228,7 @@ export type Database = {
           created_at?: string
           daily_goal_minutes?: number
           display_name: string
+          english_name?: string | null
           gender?: string | null
           given_name?: string | null
           grade?: string | null
@@ -241,6 +243,7 @@ export type Database = {
           created_at?: string
           daily_goal_minutes?: number
           display_name?: string
+          english_name?: string | null
           gender?: string | null
           given_name?: string | null
           grade?: string | null

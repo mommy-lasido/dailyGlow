@@ -342,4 +342,13 @@ describe('SettingsPage', () => {
     release({});
     await waitFor(() => expect(screen.getByRole('button', { name: '프로필 저장' })).toBeEnabled());
   });
+
+  it('영어 이름을 적어 둘 수 있다', async () => {
+    // 영숙님이 정했다 — "프로필에 영문명도 넣을까? 영어 활동에서는 그 이름으로
+    // 불리게." 라윤 July · 시윤 May · 도윤 Austin.
+    renderPage();
+    const box = await screen.findByTestId('english-name');
+    fireEvent.change(box, { target: { value: 'July' } });
+    expect((box as HTMLInputElement).value).toBe('July');
+  });
 });

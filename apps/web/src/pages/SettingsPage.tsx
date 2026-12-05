@@ -43,6 +43,8 @@ export function SettingsPage() {
   // 온보딩과 같은 규칙 — 저장은 성+이름(display_name), 부를 때는 이름(given_name).
   const [familyName, setFamilyName] = useState('');
   const [givenName, setGivenName] = useState('');
+  /** 영어 활동에서 부를 이름. 비어 있으면 위 이름을 그대로 쓴다. */
+  const [englishName, setEnglishName] = useState('');
   const [gender, setGender] = useState<Gender | ''>('');
   const [birthDate, setBirthDate] = useState('');
   const [grade, setGrade] = useState<Grade | ''>('');
@@ -59,6 +61,7 @@ export function SettingsPage() {
     const parts = splitName(profile.display_name, profile.given_name);
     setFamilyName(parts.familyName);
     setGivenName(parts.givenName);
+    setEnglishName(profile.english_name ?? '');
     setGender((profile.gender as Gender | null) ?? '');
     setBirthDate(profile.birth_date ?? '');
     setGrade((profile.grade as Grade | null) ?? '');
@@ -95,6 +98,8 @@ export function SettingsPage() {
     const res = await save({
       display_name: joinName(familyName, givenName),
       given_name: givenName.trim(),
+      // 비워 두면 null 로 — 빈 글자를 넣어 두면 "영어 이름이 있다" 로 읽힌다.
+      english_name: englishName.trim() || null,
       gender: gender || null,
       birth_date: birthDate || null,
       grade: grade || null,
@@ -195,6 +200,29 @@ export function SettingsPage() {
           </label>
           <span className="text-xs font-normal text-slate-400">
             화면에서 부를 때 쓰는 이름이에요.
+          </span>
+        </div>
+
+        {/*
+          영어 이름.
+
+          영숙님이 정했다 — "프로필에 영문명도 넣을까? 영어 활동에서는 그
+          이름으로 불리게." 영어 활동은 화면이 온통 영어라 한글 이름만 섞여
+          있으면 눈에 걸리고, Book Talk 종이를 뽑아 책으로 묶을 때도 겉돈다.
+        */}
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm font-bold text-slate-600">
+            영어 이름
+            <input
+              data-testid="english-name"
+              className={fieldClass}
+              value={englishName}
+              placeholder="July"
+              onChange={(e) => setEnglishName(e.target.value)}
+            />
+          </label>
+          <span className="text-xs font-normal text-slate-400">
+            영어 공부에서 부를 때 쓰는 이름이에요. 비워 두면 위 이름을 그대로 써요.
           </span>
         </div>
 
