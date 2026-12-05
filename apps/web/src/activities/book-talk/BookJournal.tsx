@@ -4,6 +4,7 @@ import { Button, Card } from '@dailyglow/ui';
 import { useProfile } from '@/stores/profile';
 import { byBook, dayText, fetchJournal } from './journal';
 import { WritingSheet } from './WritingSheet';
+import { englishName } from './names';
 import './book-talk.css';
 
 /**
@@ -32,7 +33,12 @@ import './book-talk.css';
  */
 export function BookJournal({ onBack }: { onBack: () => void }) {
   const profileId = useProfile((s) => s.profile?.id ?? null);
-  const childName = useProfile((s) => s.profile?.display_name ?? '');
+  /**
+   * 종이에 찍을 이름. **영어 이름으로 적는다** — 영숙님이 정했다
+   * (라윤 July · 시윤 May · 도윤 Austin). 온통 영어인 종이에 한글 이름만
+   * 섞여 있으면 눈에 걸린다.
+   */
+  const childName = englishName(useProfile((s) => s.profile?.display_name));
 
   const { data: entries = [], isPending } = useQuery({
     queryKey: ['book-talk-journal', profileId],
