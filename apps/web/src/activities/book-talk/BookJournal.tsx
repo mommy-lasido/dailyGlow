@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Card } from '@dailyglow/ui';
 import { useProfile } from '@/stores/profile';
 import { byBook, dayText, fetchJournal } from './journal';
+import { WritingSheet } from './WritingSheet';
+import './book-talk.css';
 
 /**
  * My Book — 지금까지 쓴 답을 **책처럼 넘겨 본다.**
@@ -139,12 +141,29 @@ export function BookJournal({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      {/* ── 종이: 전부 한꺼번에 ──────────────────────── */}
-      <div className="hidden print:flex print:flex-col print:gap-8">
-        {books.map((b, i) => (
-          // 책마다 새 쪽에서 시작한다 — 한 권이 한 장(章)이라 섞이면 안 된다.
-          <div key={b.book} className={i > 0 ? 'break-before-page' : ''}>
-            <Page book={b} />
+      {/*
+        ── 종이: 쓰기 양식에 답을 채워서 ─────────────────
+
+        영숙님이 바란 것이다 — "저장할 때는 워크시트 양식에 답을 채워서 저장해
+        주는 걸 할 수 있어? 그럼 나중에 핸드라이팅 한 것도 올려 두면 컴퓨터에서
+        한 거랑 합쳐서 **같은 양식으로 파일을 만들기 좋을 것 같은데.** 내가
+        아이들에게 책을 만들어 주기로 해서 그렇게 사용할 때 쉽게 작업하려고."
+
+        그래서 인쇄하면 **답 하나가 종이 한 장**이 된다. 손으로 쓴 것도 글자로
+        옮겨져 같은 자리에 쌓이므로, 화면에서 친 답과 공책에 쓴 답이 저절로
+        한 양식으로 묶인다. 인쇄 → PDF 로 저장하면 그대로 한 권이다.
+      */}
+      <div className="bt hidden print:block">
+        {entries.map((e, i) => (
+          <div key={`${e.at}-${i}`} className={i > 0 ? 'break-before-page' : ''}>
+            <WritingSheet
+              bare
+              name={childName}
+              date={dayText(e.at)}
+              book={e.book}
+              question={e.question}
+              answer={e.answer}
+            />
           </div>
         ))}
       </div>

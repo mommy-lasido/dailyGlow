@@ -23,14 +23,81 @@ import './book-talk.css';
 export function WritingSheet({
   book,
   question,
+  answer,
+  name,
+  date,
+  bare,
   onBack,
 }: {
   /** 지금 읽는 책. 비어 있으면 빈 줄로 둔다. */
   book?: string;
   /** 뽑은 카드의 물음. 없으면 아이가 카드를 보고 적는다. */
   question?: string;
-  onBack: () => void;
+  /** 이미 쓴 답. 있으면 줄 대신 글이 적혀 나온다. */
+  answer?: string;
+  name?: string;
+  date?: string;
+  /** 종이 한 장만 그린다 — 일기장이 여러 장을 이어 붙일 때 쓴다. */
+  bare?: boolean;
+  onBack?: () => void;
 }) {
+  const sheet = (
+    <div className="wsheet" data-testid="writing-sheet">
+      <h2>📖 My Book Talk Writing</h2>
+
+      {/* 이름은 비워 둔다 — 영숙님이 "스스로 적을 수 있도록 지워줘" 라고 했다.
+          다만 답이 적혀 나오는 종이에는 누구 것인지 적어야 한다. */}
+      <div className="wrow">
+        <span className="wfield">
+          <b>Name</b>
+          <span>{name ?? ''}</span>
+        </span>
+        <span className="wfield" style={{ flex: '0 1 260px' }}>
+          <b>Date</b>
+          <span>{date ?? ''}</span>
+        </span>
+      </div>
+      <div className="wrow">
+        <span className="wfield">
+          <b>Book title</b>
+          <span data-testid="sheet-book">{book ?? ''}</span>
+        </span>
+      </div>
+
+      <div className="wq">
+        <div className="wqh">
+          <b>My question</b>
+          {question ? null : <small>Copy the question from your card</small>}
+        </div>
+        {question ? (
+          <p className="qtext" data-testid="sheet-question">
+            {question}
+          </p>
+        ) : (
+          <>
+            <span className="wline" />
+            <span className="wline" />
+          </>
+        )}
+      </div>
+
+      <div className="wa">
+        <b>My answer</b>
+        {answer ? (
+          // 이미 쓴 답. 줄은 긋지 않는다 — 글이 있으므로 거추장스럽다.
+          <p className="wfilled" data-testid="sheet-answer">
+            {answer}
+          </p>
+        ) : (
+          // 쓸 줄. 영숙님 양식과 같은 수다.
+          Array.from({ length: 12 }).map((_, i) => <span key={i} className="wline" />)
+        )}
+      </div>
+    </div>
+  );
+
+  if (bare) return sheet;
+
   return (
     <div className="bt">
       <div className="go noprint">
@@ -53,52 +120,7 @@ export function WritingSheet({
           : '빈 종이로 나와요. 여러 장 뽑아 두고 쓰셔도 돼요.'}
       </p>
 
-      <div className="wsheet" data-testid="writing-sheet">
-        <h2>📖 My Book Talk Writing</h2>
-
-        {/* 이름은 비워 둔다 — 영숙님이 "스스로 적을 수 있도록 지워줘" 라고 했다. */}
-        <div className="wrow">
-          <span className="wfield">
-            <b>Name</b>
-            <span />
-          </span>
-          <span className="wfield" style={{ flex: '0 1 220px' }}>
-            <b>Date</b>
-            <span />
-          </span>
-        </div>
-        <div className="wrow">
-          <span className="wfield">
-            <b>Book title</b>
-            <span data-testid="sheet-book">{book ?? ''}</span>
-          </span>
-        </div>
-
-        <div className="wq">
-          <div className="wqh">
-            <b>My question</b>
-            {question ? null : <small>Copy the question from your card</small>}
-          </div>
-          {question ? (
-            <p className="qtext" data-testid="sheet-question">
-              {question}
-            </p>
-          ) : (
-            <>
-              <span className="wline" />
-              <span className="wline" />
-            </>
-          )}
-        </div>
-
-        <div className="wa">
-          <b>My answer</b>
-          {/* 쓸 줄. 영숙님 양식과 같은 수다. */}
-          {Array.from({ length: 15 }).map((_, i) => (
-            <span key={i} className="wline" />
-          ))}
-        </div>
-      </div>
+      {sheet}
     </div>
   );
 }

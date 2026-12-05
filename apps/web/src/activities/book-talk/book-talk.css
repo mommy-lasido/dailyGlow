@@ -444,94 +444,133 @@
 }
 
 /* ── 쓰기 종이 ───────────────────────────────────── */
+/*
+ * 영숙님이 화면을 캡처해 보내며 "이 정도의 줄간격과 여백을 유지해줘" 라고
+ * 했다. 아이가 손으로 쓰는 종이라 **넉넉해야 한다** — 줄이 좁으면 글씨가
+ * 눌리고, 눌린 종이는 다시 쓰기 싫어진다.
+ */
 
 .bt .wsheet {
   background: #fff;
   color: var(--ink);
   display: grid;
-  gap: 18px;
-  padding: 4px;
+  gap: 30px;
+  padding: 6px 4px;
 }
 .bt .wsheet h2 {
-  margin: 0 0 2px;
+  margin: 0;
   font: 400 30px Jua, sans-serif;
   color: var(--pu);
-  border-bottom: 3px solid var(--pu);
-  padding-bottom: 10px;
+  border-bottom: 4px solid var(--pu);
+  padding-bottom: 14px;
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
+/* 이름·날짜·책 제목 */
 .bt .wrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 28px;
+  gap: 22px 40px;
 }
 .bt .wfield {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  flex: 1 1 200px;
+  gap: 18px;
+  flex: 1 1 240px;
 }
 .bt .wfield > b {
-  font: 400 17px Jua, sans-serif;
+  font: 400 22px Jua, sans-serif;
   color: var(--ink);
   white-space: nowrap;
 }
 .bt .wfield > span {
   flex: 1;
   min-width: 90px;
-  border-bottom: 1.5px solid #b9b3d6;
-  min-height: 26px;
-  font: 16px 'Gowun Dodum', sans-serif;
+  border-bottom: 2px solid #b9b3d6;
+  min-height: 34px;
+  font: 18px 'Gowun Dodum', sans-serif;
 }
 
-/* 물음 칸 — PDF 처럼 보라 테두리 둥근 상자 */
+/* 물음 칸 — 연보라 바탕에 보라 테두리 */
 .bt .wq {
-  border: 2.5px solid var(--pu);
-  border-radius: 18px;
-  padding: 14px 18px 10px;
+  border: 3px solid var(--pu);
+  border-radius: 24px;
+  background: var(--puL);
+  padding: 22px 26px 26px;
   display: grid;
-  gap: 10px;
+  gap: 18px;
 }
 .bt .wq .wqh {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 .bt .wq b {
-  font: 400 20px Jua, sans-serif;
+  font: 400 26px Jua, sans-serif;
   color: var(--pu);
 }
 .bt .wq small {
-  font: 15px 'Gowun Dodum', sans-serif;
+  font: 18px 'Gowun Dodum', sans-serif;
   color: var(--soft);
 }
 .bt .wq .qtext {
-  font: 600 18px/1.4 Fredoka, sans-serif;
+  font: 600 20px/1.5 Fredoka, sans-serif;
   color: var(--ink);
   margin: 0;
 }
 
 .bt .wa > b {
   display: block;
-  font: 400 20px Jua, sans-serif;
+  font: 400 26px Jua, sans-serif;
   color: var(--pu);
-  margin-bottom: 6px;
+  margin-bottom: 14px;
 }
+
 /* 쓸 줄. 아이 손글씨가 들어갈 만큼 띄운다. */
 .bt .wline {
   display: block;
-  border-bottom: 1.5px solid #cdc8e4;
-  height: 38px;
+  border-bottom: 2px solid #cdc8e4;
+  height: 46px;
 }
 .bt .wq .wline {
-  height: 30px;
-  border-color: #c9bdf0;
+  height: 44px;
+  border-color: #b4a6ea;
+  margin: 0 8px;
+}
+
+/*
+ * **답이 적혀 나오는 종이.**
+ *
+ * 화면에서 쓰거나 말한 답을 저장하면 같은 양식에 채워서 남긴다 — 영숙님이
+ * 아이들에게 책을 만들어 주려고 쓰는 모양이다. 손으로 쓴 것도 글자로 옮겨져
+ * 같은 자리에 쌓이므로, 둘이 저절로 한 양식이 된다.
+ *
+ * 줄은 긋지 않는다. 글이 이미 적혀 있으므로 줄은 거추장스럽다.
+ */
+.bt .wfilled {
+  font: 19px/2.1 'Gowun Dodum', sans-serif;
+  color: var(--ink);
+  white-space: pre-wrap;
+  margin: 0;
+  min-height: 200px;
+  border-bottom: 2px solid #cdc8e4;
+  padding-bottom: 10px;
 }
 
 /* ── 종이에서만 ──────────────────────────────────── */
+
+/*
+ * 종이 여백.
+ *
+ * 브라우저가 붙이는 머리글·바닥글(쪽번호·주소·아이콘)은 **CSS 로 못 없앤다.**
+ * 인쇄 창에서 "머리글 및 바닥글" 을 꺼야 사라진다. 여백만 우리가 잡아 둔다.
+ */
+@page {
+  margin: 14mm 12mm;
+}
 
 @media print {
   .bt .noprint {
