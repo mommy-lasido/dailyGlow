@@ -140,8 +140,14 @@ function englishVoice(): SpeechSynthesisVoice | null {
   return cachedEn;
 }
 
-/** 영어를 읽어준다. 파닉스에서는 이 소리가 곧 문제다. */
-export function speakEnglish(text: string): void {
+/**
+ * 영어를 읽어준다. 파닉스에서는 이 소리가 곧 문제다.
+ *
+ * **빠르기를 받는다.** 파닉스는 낱말 하나를 또렷이 듣는 일이라 느리게(0.8)
+ * 읽지만, Book Talk 은 문장을 통째로 듣는 일이라 단계에 따라 달리 읽는다 —
+ * 낮은 단계는 또박또박, 높은 단계는 보통 빠르기로.
+ */
+export function speakEnglish(text: string, rate = 0.8): void {
   if (!canSpeak()) return;
   try {
     window.speechSynthesis.cancel();
@@ -149,8 +155,7 @@ export function speakEnglish(text: string): void {
     utterance.lang = 'en-US';
     const voice = englishVoice();
     if (voice) utterance.voice = voice;
-    // 낱말 하나를 또렷이 듣는 것이 일이라 한국어보다 조금 더 느리게 읽는다.
-    utterance.rate = 0.8;
+    utterance.rate = rate;
     window.speechSynthesis.speak(utterance);
   } catch {
     // 소리가 안 나더라도 화면은 그대로 굴러간다.

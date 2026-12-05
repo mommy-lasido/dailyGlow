@@ -107,6 +107,7 @@ export function PlaygroundPage() {
         <>
           <PhonicsCard isPreReader={isPreReader} grade={profile?.grade ?? null} />
           <SpellCard isPreReader={isPreReader} grade={profile?.grade ?? null} />
+          <BookTalkCard isPreReader={isPreReader} />
         </>
       ) : null}
       {place.key === 'hangul' ? <DictationCard isPreReader={isPreReader} /> : null}
@@ -263,6 +264,31 @@ function SpellCard({ isPreReader, grade }: { isPreReader: boolean; grade: string
     </Link>
   );
 }
+/**
+ * Book Talk 카드.
+ *
+ * **읽는 아이에게만 보인다.** 책을 읽고 그 책 이야기를 하는 활동이라, 아직
+ * 글을 못 읽는 아이에게는 할 거리가 없다. 다만 **학년을 따지지는 않는다** —
+ * 영숙님이 짚었듯 아이는 계속 자라고, 단계는 아이가 안에서 고른다.
+ */
+function BookTalkCard({ isPreReader }: { isPreReader: boolean }) {
+  if (isPreReader) return null;
+
+  return (
+    <Link to="/book-talk" data-testid="book-talk-card">
+      <Card className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <ActivityIcon
+          id="book_talk"
+          className={`shrink-0 ${isPreReader ? 'h-24 w-24' : 'h-20 w-20'}`}
+        />
+        <h3 className={`min-w-0 font-bold text-glow-700 ${isPreReader ? 'text-3xl' : 'text-2xl'}`}>
+          Book Talk
+        </h3>
+      </Card>
+    </Link>
+  );
+}
+
 /**
  * 과학 놀이터 카드.
  *

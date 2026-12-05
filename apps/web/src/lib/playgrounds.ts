@@ -56,6 +56,7 @@ export function upFrom(
     '/dictation': 'hangul',
     '/spell': 'english',
     '/phonics': 'english',
+    '/book-talk': 'english',
     '/word-problem': 'math',
     '/pair': 'math',
     '/science': 'science',
