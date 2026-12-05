@@ -5,7 +5,7 @@ import { canSpeak, speakEnglish } from '@/lib/speak';
 import { useProfile } from '@/stores/profile';
 import type { ActivityProps } from '@/activities/types';
 import { readRate, STARTERS, TALK_LEVELS, type TalkCard } from './content';
-import { cardId, cardNo, drawCard, freshOf, poolOf, startLevel } from './generate';
+import { cardId, cardNo, drawCard, poolOf, startLevel } from './generate';
 import { photoReadingAvailable, readWriting } from './photo';
 import { BookJournal } from './BookJournal';
 import { CardSheet } from './CardSheet';
@@ -70,7 +70,6 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
   }, [profileId, book]);
 
   const pool = levels.flatMap((l) => poolOf(l));
-  const left = freshOf(pool, done).length;
 
   function toggleLevel(level: number) {
     setLevels((on) =>
@@ -261,11 +260,6 @@ export function BookTalkActivity({ onFinish }: ActivityProps) {
         </button>
       </div>
 
-      <p className="msg" data-testid="cards-left">
-        {book.trim() === ''
-          ? `${pool.length} cards at these levels`
-          : `${left} new cards left for this book · ${pool.length} at these levels`}
-      </p>
 
       {/* ── 답 쓰는 자리. 카드를 뽑아야 나온다 ───────── */}
       {card ? (

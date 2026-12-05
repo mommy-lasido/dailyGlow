@@ -51,6 +51,13 @@ export function poolOf(level: number): TalkCard[] {
  *
  * **책마다 따로 센다.** 같은 질문이라도 책이 바뀌면 새 질문이다 — "주인공이 왜
  * 그랬을까" 는 책이 다르면 아주 다른 생각거리가 된다.
+ *
+ * **이 수를 아이에게 보여 주지는 않는다.** 한동안 "7 new cards left" 로 띄웠는데
+ * 영숙님이 걷어냈다 — "각 단계에 몇 문제가 있는지는 아이가 알 필요는 없을 것
+ * 같아." 맞는 말이다. 남은 수가 보이면 **다 비우는 일**이 되어 버린다. 이
+ * 활동은 다 끝내는 것이 아니라 책을 두고 생각해 보는 것이다.
+ *
+ * 그래도 세는 일은 그대로 한다 — 같은 질문을 두 번 내지 않으려면 알아야 한다.
  */
 export function freshOf(pool: TalkCard[], doneIds: string[]): TalkCard[] {
   const done = new Set(doneIds);
